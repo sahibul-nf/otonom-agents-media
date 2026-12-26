@@ -16,8 +16,6 @@ import {
   Settings,
   Sparkles,
   Wand2,
-  XCircle,
-  BookOpen,
 } from "lucide-react";
 import {type ReactNode, useEffect, useMemo, useRef, useState} from "react";
 import {ContentPackagesSection, type ContentPackageRow} from "@/components/review/ContentPackagesSection";
@@ -40,7 +38,19 @@ import {CalendarSection} from "@/components/calendar/CalendarSection";
 import {PublishSection} from "@/components/channels/PublishSection";
 import type {LlmStatusPayload} from "@/components/channels/LlmKeysSection";
 import {ColorThemeToggle} from "@/components/shared/ColorThemeToggle";
-import {EmptyState, InlineActionStatus, LoadingState, SettingTile} from "@/components/shared/StudioPrimitives";
+import {NextActionBar} from "@/components/shared/NextActionBar";
+import {InlineActionStatus, SettingTile, workspaceEmptyOrLoading} from "@/components/shared/StudioPrimitives";
+import {StudioDataProvider} from "@/components/studio/StudioDataProvider";
+import {
+  ActionMonitor,
+  ConfirmDialog,
+  ReadinessLine,
+  ScoreBubble,
+  StatusPill,
+  ToastStack,
+  type ConfirmDialogState,
+  type ToastMessage,
+} from "@/components/studio/StudioShellWidgets";
 import {
   apiGet,
   apiPost,
@@ -80,12 +90,12 @@ import {
   PublishAttempt,
   PublishTarget,
   ScheduledPost,
-  scoreValue,
   ShellComponents,
   SourceResolveResult,
   StyleProfile,
   WatchChannel,
 } from "@/lib/media-api";
+import {DEMO_MODE, DEMO_PROFILE_ID} from "@/lib/demo-mode";
 import {isPublishPlatformDisabled, oauthPlatforms, publishDestinationPlatforms, publishPlatforms} from "@/lib/publish-platforms";
 
 import {
@@ -93,6 +103,7 @@ import {
   buildWorkflowSteps,
   createModeFromSearch,
   getNextAction,
+  LOOP_SECTIONS,
   searchForCreateMode,
   searchForSection,
   sectionFromSearch,
@@ -113,18 +124,10 @@ function stepDotClass(status: WorkflowStep["status"]) {
 const defaultSourceUrl = "";
 const defaultTemplate = "profiles/default_workspace_style.json";
 type ActionUiState = {status: "running" | "done" | "failed"; message: string};
-type ToastMessage = {id: string; tone: "success" | "error" | "info"; message: string};
-type ConfirmDialogState = {
-  title: string;
-  message: string;
-  confirmLabel: string;
-  cancelLabel?: string;
-  tone?: "danger" | "default";
-  onConfirm: () => void;
-};
 const PROFILE_STORAGE_KEY = "otonom.activeProfileId";
 
 function readStoredProfileId() {
+  if (DEMO_MODE) return DEMO_PROFILE_ID;
   if (typeof window === "undefined") return "nourbit";
   return window.localStorage.getItem(PROFILE_STORAGE_KEY) || "nourbit";
 }
@@ -207,11 +210,10 @@ const primaryNav = [
   {id: "generate", label: "Create", icon: Wand2},
   {id: "review", label: "Review", icon: Clapperboard},
   {id: "calendar", label: "Schedule", icon: CalendarDays},
-  {id: "publish", label: "Publish", icon: Send},
+  {id: "publish", label: "Channels", icon: Send},
 ] as const;
 
 const secondaryNav = [
-  {id: "explainer", label: "Long video", icon: BookOpen},
   {id: "templates", label: "Templates", icon: Sparkles},
   {id: "brand", label: "Brand", icon: Settings},
 ] as const;
@@ -221,23 +223,24 @@ const nav = [...primaryNav, ...secondaryNav] as const;
 const mobilePrimaryNav = primaryNav;
 
 const createModeTabs: {id: CreateMode; label: string; hint: string}[] = [
-  {id: "clips", label: "Clips", hint: "YouTube → shortlist → Review"},
-  {id: "packages", label: "Packages", hint: "Multi-format stills & posts"},
+  {id: "clips", label: "Shorts", hint: "YouTube → shortlist → Review"},
+  {id: "packages", label: "Posts", hint: "Multi-format stills & posts"},
+  {id: "long", label: "Long", hint: "Topic → long video → Review"},
   {id: "watch", label: "Watch", hint: "Optional auto-clip sources"},
 ];
 
 const sectionCopy: Record<Section, {title: string; subtitle: string}> = {
   dashboard: {
     title: "Home",
-    subtitle: "One clear next step: Create → Review → Schedule → Publish.",
+    subtitle: "One clear next step: Create → Review → Schedule → Channels.",
   },
   generate: {
     title: "Create",
-    subtitle: "Choose a create mode, then land work in Review.",
+    subtitle: "Shorts, Posts, Long, or Watch — then land work in Review.",
   },
   explainer: {
-    title: "Long video",
-    subtitle: "Describe a topic, generate a long video, then approve in Review.",
+    title: "Create",
+    subtitle: "Long video mode (redirected into Create).",
   },
   templates: {
     title: "Templates",
@@ -252,29 +255,14 @@ const sectionCopy: Record<Section, {title: string; subtitle: string}> = {
     subtitle: "Place approved clips into publishing slots.",
   },
   publish: {
-    title: "Publish accounts",
-    subtitle: "Connect delivery accounts. Writing models live under the Models tab.",
+    title: "Channels",
+    subtitle: "Connect delivery accounts. Writing models and autonomy live here.",
   },
   brand: {
     title: "Brand",
     subtitle: "Pick a direction, save a style, refine it in Brand Builder.",
   },
 };
-
-function nextActionToneLabel(tone: NextAction["tone"]) {
-  switch (tone) {
-    case "warning":
-      return "Needs attention";
-    case "ready":
-      return "Ready";
-    case "primary":
-      return "Next";
-    default: {
-      const _exhaustive: never = tone;
-      return _exhaustive;
-    }
-  }
-}
 
 function renderEditorialTitle(title: string) {
   if (title === "Home") {
@@ -291,38 +279,31 @@ function renderEditorialTitle(title: string) {
       </>
     );
   }
-  if (title === "Explainer" || title === "Long video") {
-    return (
-      <>
-        <span className="font-editorial italic font-normal text-cyan">Long</span> video
-      </>
-    );
-  }
   if (title === "Templates") {
     return (
       <>
-        <span className="font-editorial italic font-normal text-cyan">Templates</span> library
+        <span className="font-editorial italic font-normal text-cyan">Templates</span>
       </>
     );
   }
   if (title === "Review") {
     return (
       <>
-        Clip <span className="font-editorial italic font-normal text-cyan">workspace</span>
+        <span className="font-editorial italic font-normal text-cyan">Review</span>
       </>
     );
   }
   if (title === "Schedule") {
     return (
       <>
-        Publishing <span className="font-editorial italic font-normal text-cyan">schedule</span>
+        <span className="font-editorial italic font-normal text-cyan">Schedule</span>
       </>
     );
   }
-  if (title === "Publish accounts") {
+  if (title === "Channels" || title === "Publish accounts") {
     return (
       <>
-        Publish <span className="font-editorial italic font-normal text-cyan">accounts</span>
+        <span className="font-editorial italic font-normal text-cyan">Channels</span>
       </>
     );
   }
@@ -343,13 +324,6 @@ function statusTone(status: string) {
   if (["held"].includes(status)) return "text-warning border-warning/[0.30] bg-warning/[0.10]";
   if (["cooldown"].includes(status)) return "text-zinc-300 border-white/[0.14] bg-white/[0.04]";
   return "text-warning border-warning/[0.30] bg-warning/[0.10]";
-}
-
-function scoreTone(score?: number) {
-  if (typeof score !== "number") return "border-surface-strong text-zinc-400";
-  if (score >= 80) return "border-teal text-teal";
-  if (score >= 65) return "border-warning text-white";
-  return "border-danger text-danger";
 }
 
 function formatSchedule(value: string) {
@@ -455,9 +429,13 @@ export function MediaStudioApp() {
   const [initialLoaded, setInitialLoaded] = useState(false);
   const [opsMode, setOpsMode] = useState(false);
   function renderEmpty(title: string, text: string) {
-    return initialLoaded ? <EmptyState tone="idle" title={title} text={text} /> : <LoadingState text="Syncing your workspace…" />;
+    return workspaceEmptyOrLoading(initialLoaded, title, text);
   }
   function setSection(next: Section) {
+    if (next === "explainer") {
+      setCreateMode("long");
+      return;
+    }
     setSectionState(next);
     if (next !== "generate") setCreateModeState("clips");
     const search = searchForSection(window.location.search, next);
@@ -471,7 +449,7 @@ export function MediaStudioApp() {
     if (search === window.location.search) return;
     window.history.pushState(null, "", `${window.location.pathname}${search}${window.location.hash}`);
   }
-  const [profileId, setProfileId] = useState("nourbit");
+  const [profileId, setProfileId] = useState(DEMO_MODE ? DEMO_PROFILE_ID : "nourbit");
   const [profileReady, setProfileReady] = useState(false);
   const profileIdRef = useRef(profileId);
   profileIdRef.current = profileId;
@@ -501,6 +479,7 @@ export function MediaStudioApp() {
   const [schedule, setSchedule] = useState<ScheduledPost[]>([]);
   const [publishAttempts, setPublishAttempts] = useState<PublishAttempt[]>([]);
   const [filter, setFilter] = useState("all");
+  const [reviewLane, setReviewLane] = useState<"clips" | "posts">("clips");
   const [showPublished, setShowPublished] = useState(false);
   const [batchDeleteVersion, setBatchDeleteVersion] = useState(0);
   const [status, setStatus] = useState("Ready");
@@ -1512,9 +1491,10 @@ export function MediaStudioApp() {
   }
 
   function handleContentPackageCreated(batch: ContentPackageCreateBatchResult) {
-    const newRows = batch.packages.map((pkg) => ({
+    const newRows: ContentPackageRow[] = batch.packages.map((pkg) => ({
       id: pkg.id,
       format: pkg.format,
+      job: "inform",
       status: pkg.status,
       caption: pkg.caption || "",
       qa: pkg.qa,
@@ -1909,9 +1889,16 @@ export function MediaStudioApp() {
   useEffect(() => {
     const syncFromUrl = () => {
       const search = window.location.search;
+      const params = new URLSearchParams(search);
       setSectionState(sectionFromSearch(search));
       setCreateModeState(createModeFromSearch(search));
-      setOpsMode(new URLSearchParams(search).get("ops") === "1");
+      setOpsMode(params.get("ops") === "1");
+      const brandFromUrl = params.get("brandTemplate");
+      if (brandFromUrl) {
+        setGenerateConfig((current) =>
+          current.brandTemplate === brandFromUrl ? current : {...current, brandTemplate: brandFromUrl},
+        );
+      }
     };
     const frame = window.requestAnimationFrame(syncFromUrl);
     window.addEventListener("popstate", syncFromUrl);
@@ -1963,18 +1950,55 @@ export function MediaStudioApp() {
     return () => window.clearInterval(timer);
   }, [section]);
 
-  const focusedWorkflow = section !== "dashboard";
+  const showNextActionBar = (LOOP_SECTIONS as readonly string[]).includes(section);
+
+  const studioData = useMemo(
+    () => ({
+      profileId,
+      profiles,
+      clips: profileClips,
+      contentPackages,
+      jobs,
+      explainerJobs,
+      pathAJobs,
+      schedule,
+      targets: activeTargets,
+      watchChannels,
+      publishAttempts,
+      actionStates,
+      busy,
+      initialLoaded,
+      refreshAll,
+    }),
+    [
+      profileId,
+      profiles,
+      profileClips,
+      contentPackages,
+      jobs,
+      explainerJobs,
+      pathAJobs,
+      schedule,
+      activeTargets,
+      watchChannels,
+      publishAttempts,
+      actionStates,
+      busy,
+      initialLoaded,
+    ],
+  );
 
   return (
+    <StudioDataProvider value={studioData}>
     <div className="app-shell min-h-screen overflow-x-hidden text-text-primary">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[280px] flex-col border-r border-border bg-canvas-deep/95 px-4 py-5 backdrop-blur-xl lg:flex">
         <div className="flex shrink-0 items-center gap-3 px-1">
-          <div className="grid h-11 w-11 place-items-center rounded-2xl border border-cyan/[0.55] bg-cyan/[0.04] text-lg font-semibold text-white shadow-[0_0_24px_rgba(102,232,249,0.12)]">N</div>
+          <div className="grid h-11 w-11 place-items-center rounded-2xl border border-cyan/[0.55] bg-cyan/[0.04] text-lg font-semibold text-white">N</div>
           <div>
             <h1 className="text-base font-semibold leading-5 font-sans">
               <span className="font-editorial italic font-normal text-cyan">Otonom</span> Media
             </h1>
-            <p className="text-xs text-text-secondary">Create · Review · Publish</p>
+            <p className="text-xs text-text-secondary">Create · Review · Channels</p>
           </div>
         </div>
 
@@ -2049,18 +2073,7 @@ export function MediaStudioApp() {
             <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-600">Appearance</span>
             <ColorThemeToggle compact />
           </div>
-          <div className="rounded-[22px] border border-white/[0.07] bg-white/[0.035] p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-sm font-semibold">Next action</span>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${nextAction.tone === "warning" ? "bg-warning/[0.10] text-warning" : "bg-teal/[0.10] text-teal"}`}>
-                {nextActionToneLabel(nextAction.tone)}
-              </span>
-            </div>
-            <button type="button" onClick={() => setSection(nextAction.section)} className="w-full rounded-2xl border border-white/[0.06] bg-black/20 px-3 py-3 text-left transition hover:border-cyan/[0.20]">
-              <span className="block text-sm font-semibold text-cyan">{nextAction.label}</span>
-              <span className="mt-1 block text-xs leading-5 text-zinc-500">{nextAction.detail}</span>
-            </button>
-          </div>
+          <NextActionBar nextAction={nextAction} onSection={setSection} variant="sidebar" />
         </div>
       </aside>
 
@@ -2090,26 +2103,25 @@ export function MediaStudioApp() {
               <div className="lg:hidden">
                 <ColorThemeToggle />
               </div>
-              {!focusedWorkflow ? (
-                <>
-                  <button onClick={() => setSection(nextAction.section)} className="inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-cyan px-4 text-sm font-semibold text-ink">
-                    <Wand2 className="h-4 w-4" /> {nextAction.label}
-                  </button>
-                  <button onClick={refreshAll} className="inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-full border border-white/[0.10] bg-surface px-4 text-sm font-medium text-zinc-200 hover:bg-surface-raised">
-                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCcw className="h-4 w-4" />} Refresh
-                  </button>
-                  <StatusPill busy={busy} status={headerStatus} />
-                </>
-              ) : (
-                <button onClick={refreshAll} className="inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-full border border-white/[0.10] bg-surface px-4 text-sm font-medium text-zinc-200 hover:bg-surface-raised lg:hidden">
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCcw className="h-4 w-4" />} Refresh
-                </button>
-              )}
+              <button onClick={refreshAll} className="inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-full border border-white/[0.10] bg-surface px-4 text-sm font-medium text-zinc-200 hover:bg-surface-raised">
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCcw className="h-4 w-4" />} Refresh
+              </button>
+              <StatusPill busy={busy} status={headerStatus} />
             </div>
           </div>
         </header>
 
-        <div className="grid min-w-0 gap-5 px-5 py-5 lg:px-8">
+        <div className="grid min-w-0 grid-cols-1 gap-5 px-5 py-5 lg:px-8">
+          {showNextActionBar ? (
+            <div className="lg:hidden">
+              <NextActionBar nextAction={nextAction} onSection={setSection} variant="compact" />
+            </div>
+          ) : null}
+          {showNextActionBar && section !== "dashboard" ? (
+            <div className="hidden lg:block">
+              <NextActionBar nextAction={nextAction} onSection={setSection} variant="compact" />
+            </div>
+          ) : null}
           {section === "dashboard" && (
             <DashboardSection
               clips={profileClips}
@@ -2183,6 +2195,37 @@ export function MediaStudioApp() {
                   onOpenPublish={() => setSection("publish")}
                 />
               ) : null}
+              {createMode === "long" ? (
+                <ExplainerSection
+                  jobs={explainerJobs}
+                  pathAJobs={pathAJobs}
+                  templates={hyperframesTemplates}
+                  actionState={
+                    actionStates["path-a:generate"] ||
+                    actionStates["path-a:propose"] ||
+                    actionStates["ingest:longform"] ||
+                    actionStates["explainer:create"] ||
+                    Object.entries(actionStates).find(([key]) => key.startsWith("explainer:") && key.endsWith(":run"))?.[1]
+                  }
+                  statusTone={statusTone}
+                  onCreate={createExplainerJob}
+                  onRun={runExplainerJob}
+                  onRefresh={refreshExplainerJobs}
+                  onOpenReview={(candidateId) => {
+                    if (candidateId) window.location.assign(`/review/${encodeURIComponent(candidateId)}`);
+                    else setSection("review");
+                  }}
+                  onIngest={ingestLongformMedia}
+                  onPathAGenerate={startPathAGenerate}
+                  onProposeTopics={proposeTopics}
+                  onGenerateNext={generateNextTopic}
+                  ingesting={actionStates["ingest:longform"]?.status === "running"}
+                  pathAGenerating={actionStates["path-a:generate"]?.status === "running"}
+                  proposingTopics={actionStates["path-a:propose"]?.status === "running"}
+                  renderActionStatus={(state) => (state ? <InlineActionStatus state={state} /> : null)}
+                  renderEmptyState={renderEmpty}
+                />
+              ) : null}
               {createMode === "watch" ? (
                 <WatchChannelsSection
                   channels={watchChannels}
@@ -2196,38 +2239,6 @@ export function MediaStudioApp() {
                 />
               ) : null}
             </div>
-          )}
-
-          {section === "explainer" && (
-            <ExplainerSection
-              jobs={explainerJobs}
-              pathAJobs={pathAJobs}
-              templates={hyperframesTemplates}
-              actionState={
-                actionStates["path-a:generate"] ||
-                actionStates["path-a:propose"] ||
-                actionStates["ingest:longform"] ||
-                actionStates["explainer:create"] ||
-                Object.entries(actionStates).find(([key]) => key.startsWith("explainer:") && key.endsWith(":run"))?.[1]
-              }
-              statusTone={statusTone}
-              onCreate={createExplainerJob}
-              onRun={runExplainerJob}
-              onRefresh={refreshExplainerJobs}
-              onOpenReview={(candidateId) => {
-                if (candidateId) window.location.assign(`/review/${encodeURIComponent(candidateId)}`);
-                else setSection("review");
-              }}
-              onIngest={ingestLongformMedia}
-              onPathAGenerate={startPathAGenerate}
-              onProposeTopics={proposeTopics}
-              onGenerateNext={generateNextTopic}
-              ingesting={actionStates["ingest:longform"]?.status === "running"}
-              pathAGenerating={actionStates["path-a:generate"]?.status === "running"}
-              proposingTopics={actionStates["path-a:propose"]?.status === "running"}
-              renderActionStatus={(state) => (state ? <InlineActionStatus state={state} /> : null)}
-              renderEmptyState={renderEmpty}
-            />
           )}
 
           {section === "templates" && (
@@ -2277,41 +2288,71 @@ export function MediaStudioApp() {
           )}
 
           {section === "review" && (
-            <div className="mx-auto w-full max-w-[1180px]">
-              <ContentPackagesSection
-                packages={contentPackages}
-                actionStates={actionStates}
-                onApprove={(packageId) => void approveContentPackage(packageId)}
-                onPublish={(packageId) => void publishContentPackage(packageId)}
-                onOpenExplainer={() => setSection("explainer")}
-              />
-              <ReviewStudioSection
-                clips={filtered}
-                filter={reviewFilter}
-                showPublished={showPublished}
-                selectionResetKey={`${profileId}:${reviewFilter}:${showPublished}:${batchDeleteVersion}`}
-                reviewFilters={reviewFilters}
-                actionStates={actionStates}
-                setFilter={setFilter}
-                setShowPublished={setShowPublished}
-                statusTone={statusTone}
-                onClear={clearQueue}
-                onDeleteClip={deleteClip}
-                onApproveClip={approveClip}
-                onDeleteSelected={deleteSelectedClips}
-                onApproveSelected={approveSelectedClips}
-                onRerenderSelected={rerenderSelectedClips}
-                onMakeShorts={makeShortsFromClip}
-                onScheduleClip={(clip, scheduledAt, platforms) =>
-                  void scheduleNext(clip.id, scheduledAt, platforms, clip.status === "published")
-                }
-                onPublishClipNow={(clip, platforms, options) =>
-                  void publishClipNow(clip.id, platforms, Boolean(options?.republish || clip.status === "published"))
-                }
-                publishTargets={activeTargets.map((target) => target.platform)}
-                defaultPublishPlatforms={defaultPublishPlatformsForClip}
-                onOpenCreate={() => setCreateMode("clips")}
-              />
+            <div className="mx-auto w-full max-w-[1180px] grid grid-cols-1 gap-5">
+              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Review lane">
+                {(
+                  [
+                    {id: "clips" as const, label: "Clips", count: filtered.length},
+                    {id: "posts" as const, label: "Posts", count: contentPackages.length},
+                  ] as const
+                ).map((lane) => {
+                  const active = reviewLane === lane.id;
+                  return (
+                    <button
+                      key={lane.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setReviewLane(lane.id)}
+                      className={`min-h-[40px] rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                        active ? "border-cyan/40 bg-cyan/10 text-cyan" : "border-white/[0.08] text-zinc-400 hover:text-zinc-200"
+                      }`}
+                    >
+                      {lane.label}
+                      <span className={`ml-1.5 ${active ? "text-cyan/70" : "text-zinc-600"}`}>({lane.count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-zinc-500">Shipping happens here — Channels for account setup.</p>
+              {reviewLane === "posts" ? (
+                <ContentPackagesSection
+                  packages={contentPackages}
+                  actionStates={actionStates}
+                  showOpsMeta={opsMode}
+                  onApprove={(packageId) => void approveContentPackage(packageId)}
+                  onPublish={(packageId) => void publishContentPackage(packageId)}
+                  onOpenExplainer={() => setCreateMode("long")}
+                />
+              ) : (
+                <ReviewStudioSection
+                  clips={filtered}
+                  filter={reviewFilter}
+                  showPublished={showPublished}
+                  selectionResetKey={`${profileId}:${reviewFilter}:${showPublished}:${batchDeleteVersion}`}
+                  reviewFilters={reviewFilters}
+                  actionStates={actionStates}
+                  setFilter={setFilter}
+                  setShowPublished={setShowPublished}
+                  statusTone={statusTone}
+                  onClear={clearQueue}
+                  onDeleteClip={deleteClip}
+                  onApproveClip={approveClip}
+                  onDeleteSelected={deleteSelectedClips}
+                  onApproveSelected={approveSelectedClips}
+                  onRerenderSelected={rerenderSelectedClips}
+                  onMakeShorts={makeShortsFromClip}
+                  onScheduleClip={(clip, scheduledAt, platforms) =>
+                    void scheduleNext(clip.id, scheduledAt, platforms, clip.status === "published")
+                  }
+                  onPublishClipNow={(clip, platforms, options) =>
+                    void publishClipNow(clip.id, platforms, Boolean(options?.republish || clip.status === "published"))
+                  }
+                  publishTargets={activeTargets.map((target) => target.platform)}
+                  defaultPublishPlatforms={defaultPublishPlatformsForClip}
+                  onOpenCreate={() => setCreateMode("clips")}
+                />
+              )}
             </div>
           )}
 
@@ -2349,6 +2390,9 @@ export function MediaStudioApp() {
               credentials={credentials}
               llmStatus={llmStatus}
               llmStatusLoading={busy && !llmStatus}
+              autonomy={autonomy}
+              onAutonomyMode={updateAutonomyMode}
+              onAutonomySettingsChange={updateAutonomySettings}
               attempts={publishAttempts}
               selectedPlatforms={publishSelection}
               actionStates={actionStates}
@@ -2358,10 +2402,10 @@ export function MediaStudioApp() {
               onDisconnect={disconnectPlatform}
               onSaveCredentials={saveConnectionCredentials}
               onSaveLlm={saveLlmCredentials}
-              onConnectLlmConnector={(id, action) => void connectLlmConnector(id, action)}
-              onSelectLlmModel={(id, modelId) => void selectLlmModel(id, modelId)}
-              onSaveLlmRouting={(primary, fallbacks) => void saveLlmRouting(primary, fallbacks)}
-              onTestLlmAgent={() => void testLlmAgent()}
+              onConnectLlmConnector={(id, action) => connectLlmConnector(id, action)}
+              onSelectLlmModel={(id, modelId) => selectLlmModel(id, modelId)}
+              onSaveLlmRouting={(primary, fallbacks) => saveLlmRouting(primary, fallbacks)}
+              onTestLlmAgent={() => testLlmAgent()}
               onConnectPostiz={connectPostiz}
               onDisconnectPostiz={disconnectPostiz}
               onMapPostiz={mapPostizChannel}
@@ -2383,11 +2427,7 @@ export function MediaStudioApp() {
               templates={templates}
               hyperframesTemplates={hyperframesTemplates}
               hyperframesCatalog={hyperframesCatalog}
-              autonomy={autonomy}
-              actionStates={actionStates}
               defaultTemplate={defaultTemplate}
-              onAutonomyMode={updateAutonomyMode}
-              onAutonomySettingsChange={updateAutonomySettings}
               onTemplateSaved={refreshAll}
               onDeleteTemplate={deleteSavedBrandStyle}
             />
@@ -2472,181 +2512,6 @@ export function MediaStudioApp() {
         <ConfirmDialog dialog={confirmDialog} onClose={() => setConfirmDialog(null)} />
       </main>
     </div>
-  );
-}
-
-function StatusPill({busy, status}: {busy: boolean; status: string}) {
-  const isError = /failed|error|invalid|offline|unauthorized|blocked/i.test(status);
-  return (
-    <div
-      className={`inline-flex min-w-0 items-center justify-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold ${
-        isError
-          ? "border-danger/[0.28] bg-danger/[0.10] text-danger"
-          : busy
-            ? "border-cyan/[0.28] bg-teal/[0.10] text-cyan"
-            : "border-teal/[0.22] bg-teal/[0.08] text-teal"
-      }`}
-    >
-      {busy ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> : isError ? <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> : <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
-      <span className="max-w-[220px] truncate">{status}</span>
-    </div>
-  );
-}
-
-function ReadinessLine({ready, label, detail}: {ready: boolean; label: string; detail: string}) {
-  return (
-    <div className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-black/15 px-3 py-2">
-      <span className="inline-flex min-w-0 items-center gap-2">
-        {ready ? <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan" /> : <XCircle className="h-4 w-4 shrink-0 text-zinc-600" />}
-        <span className="truncate text-sm font-semibold text-zinc-200">{label}</span>
-      </span>
-      <span className={ready ? "shrink-0 text-xs font-semibold text-cyan" : "shrink-0 text-xs text-zinc-500"}>{detail}</span>
-    </div>
-  );
-}
-
-function ToastStack({toasts, onDismiss}: {toasts: ToastMessage[]; onDismiss: (id: string) => void}) {
-  if (!toasts.length) return null;
-  return (
-    <div
-      className="fixed right-4 top-24 z-50 grid w-[min(360px,calc(100vw-32px))] gap-2"
-      role="status"
-      aria-live="polite"
-      aria-relevant="additions text"
-    >
-      {toasts.map((toast) => (
-        <button
-          key={toast.id}
-          type="button"
-          onClick={() => onDismiss(toast.id)}
-          className={`rounded-2xl border px-4 py-3 text-left text-sm shadow-2xl backdrop-blur-xl ${
-            toast.tone === "error"
-              ? "border-danger/[0.30] bg-danger/[0.14] text-red-100"
-              : toast.tone === "success"
-                ? "border-teal/[0.30] bg-teal/[0.14] text-teal"
-                : "border-cyan/[0.28] bg-canvas-deep/[0.92] text-zinc-100"
-          }`}
-        >
-          {toast.message}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function ActionMonitor({actionStates}: {actionStates: Record<string, ActionUiState>}) {
-  const actions = Object.entries(actionStates)
-    .filter(([, state]) => state.status === "running" || state.status === "failed")
-    .slice(0, 4);
-  if (!actions.length) return null;
-  return (
-    <div
-      className="fixed bottom-24 right-4 z-40 grid w-[min(360px,calc(100vw-32px))] gap-2 lg:bottom-5"
-      role="status"
-      aria-live="polite"
-    >
-      {actions.map(([key, state]) => (
-        <div
-          key={key}
-          className={`rounded-[20px] border px-4 py-3 shadow-2xl backdrop-blur-xl ${
-            state.status === "failed" ? "border-danger/[0.30] bg-danger/[0.14] text-red-100" : "border-cyan/[0.26] bg-canvas-deep/[0.92] text-zinc-100"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {state.status === "running" ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-cyan" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-danger" />}
-            <p className="min-w-0 flex-1 truncate text-sm font-semibold">{state.message}</p>
-          </div>
-          {state.status === "running" ? (
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
-              <div className="h-full w-2/3 animate-pulse rounded-full bg-cyan" />
-            </div>
-          ) : null}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ConfirmDialog({dialog, onClose}: {dialog: ConfirmDialogState | null; onClose: () => void}) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!dialog) return;
-    const previous = document.activeElement as HTMLElement | null;
-    cancelRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== "Tab" || !panelRef.current) return;
-      const focusable = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
-      );
-      if (!focusable.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      previous?.focus?.();
-    };
-  }, [dialog, onClose]);
-
-  if (!dialog) return null;
-  const danger = dialog.tone === "danger";
-  return (
-    <div
-      className="fixed inset-0 z-[60] grid place-items-center bg-black/60 px-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-title"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div ref={panelRef} className="w-full max-w-md rounded-[28px] border border-white/[0.10] bg-surface p-5 shadow-2xl">
-        <div className={`mb-4 grid h-12 w-12 place-items-center rounded-2xl ${danger ? "bg-danger/[0.14] text-danger" : "bg-teal/[0.14] text-cyan"}`}>
-          <AlertTriangle className="h-5 w-5" aria-hidden />
-        </div>
-        <h3 id="confirm-title" className="text-xl font-semibold text-white">{dialog.title}</h3>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">{dialog.message}</p>
-        <div className="mt-6 grid gap-2 sm:grid-cols-2">
-          <button ref={cancelRef} type="button" onClick={onClose} className="h-11 rounded-full border border-white/[0.10] text-sm font-semibold text-zinc-300 hover:bg-white/[0.04]">
-            {dialog.cancelLabel || "Cancel"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const onConfirm = dialog.onConfirm;
-              onClose();
-              onConfirm();
-            }}
-            className={`h-11 rounded-full text-sm font-semibold ${danger ? "bg-danger text-white" : "bg-cyan text-ink"}`}
-          >
-            {dialog.confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ScoreBubble({value, label}: {value?: number; label?: string}) {
-  return (
-    <div className="grid justify-items-center gap-1">
-      <span className={`grid h-11 w-11 place-items-center rounded-full border text-sm font-semibold ${scoreTone(value)}`}>{scoreValue(value)}</span>
-      {label ? <span className="text-[10px] uppercase tracking-wide text-zinc-500">{label}</span> : null}
-    </div>
+    </StudioDataProvider>
   );
 }

@@ -12,6 +12,7 @@ import {groupFromClips, reviewEditorHref, reviewStatusTone} from "@/lib/review-g
 import {useReviewSelection} from "@/lib/use-review-selection";
 
 import {publishPlatforms} from "@/lib/publish-platforms";
+import {demoLock} from "@/lib/demo-mode";
 
 /** Max columns by viewport — iPad portrait stays 2-up. */
 function maxBatchColumnsForWidth(width: number) {
@@ -90,6 +91,7 @@ export function ReviewBatchPage({sourceId}: {sourceId: string}) {
 
   useEffect(() => {
     setSelectionMode(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- joined ids are the intended change key
   }, [sourceId, selectableIds.join(",")]);
 
   function exitSelectionMode() {
@@ -424,7 +426,7 @@ export function ReviewBatchPage({sourceId}: {sourceId: string}) {
                   type="button"
                   disabled={batchApproving}
                   onClick={() => void approveAllInBatch()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-teal/[0.35] bg-teal/[0.12] px-3.5 text-xs font-semibold text-teal transition hover:bg-teal/[0.18] disabled:opacity-40"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-teal/[0.35] bg-teal/[0.12] px-3.5 text-xs font-semibold text-teal transition hover:bg-teal/[0.18] disabled:opacity-40" {...demoLock}
                 >
                   {batchApproving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                   Approve all{approvableCount < total ? ` (${approvableCount})` : ""}

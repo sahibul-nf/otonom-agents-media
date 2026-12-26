@@ -1,6 +1,7 @@
 "use client";
 
 import {CheckCircle2, Loader2, RefreshCcw, Trash2} from "lucide-react";
+import {demoLock} from "@/lib/demo-mode";
 
 export function ReviewSelectionChrome({
   active,
@@ -69,7 +70,7 @@ export function ReviewSelectionChrome({
                 type="button"
                 onClick={onApproveSelected}
                 disabled={busy}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-teal/[0.35] bg-teal/[0.12] px-3.5 text-[11px] font-semibold text-teal transition hover:bg-teal/[0.18] disabled:opacity-40"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-teal/[0.35] bg-teal/[0.12] px-3.5 text-[11px] font-semibold text-teal transition hover:bg-teal/[0.18] disabled:opacity-40" {...demoLock}
               >
                 {approving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                 Approve {selectedCount}
@@ -80,7 +81,7 @@ export function ReviewSelectionChrome({
                 type="button"
                 onClick={onRerenderSelected}
                 disabled={busy}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-cyan/[0.28] bg-cyan/[0.12] px-3.5 text-[11px] font-semibold text-cyan transition hover:bg-cyan/[0.18] disabled:opacity-40"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-cyan/[0.28] bg-cyan/[0.12] px-3.5 text-[11px] font-semibold text-cyan transition hover:bg-cyan/[0.18] disabled:opacity-40" {...demoLock}
               >
                 {rerendering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCcw className="h-3.5 w-3.5" />}
                 Re-render {selectedCount}
@@ -90,7 +91,7 @@ export function ReviewSelectionChrome({
               type="button"
               onClick={onDeleteSelected}
               disabled={busy}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-danger px-3.5 text-[11px] font-semibold text-white transition hover:bg-danger/90 disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-danger px-3.5 text-[11px] font-semibold text-white transition hover:bg-danger/90 disabled:opacity-40" {...demoLock}
             >
               {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
               Delete {selectedCount}

@@ -7,6 +7,7 @@ import {TemplatePreview} from "@/components/templates/TemplatePreview";
 import {getRecipeTheme} from "@/components/templates/recipes";
 import type {EngineHealth, HyperframesCatalog, HyperframesTemplate} from "@/lib/media-api";
 import {templateSupportsFormat} from "@/lib/media-api";
+import {demoLock} from "@/lib/demo-mode";
 
 const templateFilters = ["All", "Spiritual", "Podcast", "Data", "News", "Promo", "Official", "Brand"] as const;
 type TemplateFrame = "short" | "long";
@@ -468,7 +469,7 @@ export function TemplatesSection({
                     <button
                       type="button"
                       onClick={() => onDelete(selected)}
-                      className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-danger/25 px-4 text-xs font-semibold text-danger transition hover:bg-danger/[0.08]"
+                      className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-danger/25 px-4 text-xs font-semibold text-danger transition hover:bg-danger/[0.08]" {...demoLock}
                     >
                       <Trash2 className="h-4 w-4" />
                       Delete saved style

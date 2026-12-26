@@ -17,6 +17,7 @@ import {
   type HyperframesTemplate,
   type StyleProfile,
 } from "@/lib/media-api";
+import {demoLock} from "@/lib/demo-mode";
 
 const DEFAULT_TEMPLATE = "profiles/default_workspace_style.json";
 const STARTER_STORAGE_KEY = "otonom.brandBuilderStarterTemplate";
@@ -614,7 +615,7 @@ export function BrandBuilderWorkspace({
               type="button"
               disabled={!dirty || saveBusy || templateBusy}
               onClick={() => void saveTemplate(true)}
-              className="hidden h-9 items-center rounded-full border border-white/[0.12] px-3.5 text-[11px] font-semibold text-zinc-200 hover:border-cyan/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 sm:inline-flex"
+              className="hidden h-9 items-center rounded-full border border-white/[0.12] px-3.5 text-[11px] font-semibold text-zinc-200 hover:border-cyan/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 sm:inline-flex" {...demoLock}
             >
               Save as copy
             </button>
@@ -645,7 +646,7 @@ export function BrandBuilderWorkspace({
             disabled={!dirty || saveBusy || templateBusy}
             onClick={() => void saveTemplate(false)}
             title={!dirty ? "No changes to save" : editingPath ? "Update brand template" : "Save brand template"}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-cyan px-4 text-sm font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-cyan px-4 text-sm font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40" {...demoLock}
           >
             {saveBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             {saveBusy ? "Saving…" : editingPath ? "Update" : "Save"}
@@ -694,7 +695,7 @@ export function BrandBuilderWorkspace({
                       type="button"
                       disabled={promptBusy || stylePrompt.trim().length < 8}
                       onClick={() => void generateFromPrompt()}
-                      className="mt-2 inline-flex items-center gap-2 rounded-full bg-cyan px-4 py-2 text-xs font-semibold text-black disabled:opacity-40"
+                      className="mt-2 inline-flex items-center gap-2 rounded-full bg-cyan px-4 py-2 text-xs font-semibold text-black disabled:opacity-40" {...demoLock}
                     >
                       {promptBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                       Generate from prompt
@@ -888,6 +889,7 @@ export function BrandBuilderWorkspace({
                       </span>
                       {socialAvatarPreview ? (
                         <div className="mb-2 flex items-center gap-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- local preview of a user-picked file */}
                           <img
                             src={socialAvatarPreview}
                             alt="Social profile logo preview"
@@ -1218,6 +1220,7 @@ export function BrandBuilderPage({
       void loadData();
     });
     return () => window.cancelAnimationFrame(frame);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount
   }, []);
 
   if (error) {

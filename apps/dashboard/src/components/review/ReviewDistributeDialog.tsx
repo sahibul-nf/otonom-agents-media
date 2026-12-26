@@ -6,6 +6,7 @@ import {createPortal} from "react-dom";
 import {ScheduleWhenFields} from "@/components/calendar/ScheduleWhenFields";
 import {fromJakartaDatetimeLocal, nextCadenceSlot, toJakartaDatetimeLocal} from "@/components/calendar/schedule-when";
 import {platformLabel, platformMatchesClipOrientation, type ClipCandidate} from "@/lib/media-api";
+import {demoLock} from "@/lib/demo-mode";
 
 export type ReviewDistributeIntent = "schedule" | "publish" | "reschedule" | "republish";
 
@@ -178,7 +179,7 @@ export function ReviewDistributeDialog({
             type="button"
             disabled={busy || !selectedPlatforms.length || !compatibleTargets.length || (timed && !when)}
             onClick={submit}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-cyan text-sm font-semibold text-ink disabled:opacity-40"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-cyan text-sm font-semibold text-ink disabled:opacity-40" {...demoLock}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : copy.icon === "calendar" ? <Calendar className="h-4 w-4" /> : <Zap className="h-4 w-4" />}
             {copy.action}

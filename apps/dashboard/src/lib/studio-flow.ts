@@ -2,10 +2,12 @@
 import type {ClipCandidate, GenerationJob} from "./media-api";
 
 export type Section = "dashboard" | "generate" | "explainer" | "templates" | "review" | "calendar" | "publish" | "brand";
-export type CreateMode = "clips" | "packages" | "watch";
+export type CreateMode = "clips" | "packages" | "long" | "watch";
 
 export const SECTION_IDS: readonly Section[] = ["dashboard", "generate", "explainer", "templates", "review", "calendar", "publish", "brand"];
-export const CREATE_MODE_IDS: readonly CreateMode[] = ["clips", "packages", "watch"];
+export const CREATE_MODE_IDS: readonly CreateMode[] = ["clips", "packages", "long", "watch"];
+/** Loop sections that show the compact Next Action bar above content. */
+export const LOOP_SECTIONS: readonly Section[] = ["dashboard", "generate", "review", "calendar", "publish"];
 
 export type NextAction = {
   label: string;
@@ -40,9 +42,11 @@ export function isSection(value: string | null | undefined): value is Section {
   return Boolean(value) && (SECTION_IDS as readonly string[]).includes(value as string);
 }
 
-/** Section requested via `?section=`; falls back to Home for missing/unknown values. */
+/** Section requested via `?section=`; falls back to Home for missing/unknown values.
+ * Legacy `explainer` URLs are treated as Create (Long mode is applied via createModeFromSearch). */
 export function sectionFromSearch(search: string): Section {
   const value = new URLSearchParams(search).get("section");
+  if (value === "explainer") return "generate";
   return isSection(value) ? value : "dashboard";
 }
 
@@ -52,6 +56,10 @@ export function searchForSection(search: string, section: Section): string {
   if (section === "dashboard") {
     params.delete("section");
     params.delete("create");
+  } else if (section === "explainer") {
+    // Legacy Setup “Long video” → Create hub Long mode
+    params.set("section", "generate");
+    params.set("create", "long");
   } else {
     params.set("section", section);
     if (section !== "generate") params.delete("create");
@@ -64,9 +72,11 @@ export function isCreateMode(value: string | null | undefined): value is CreateM
   return Boolean(value) && (CREATE_MODE_IDS as readonly string[]).includes(value as string);
 }
 
-/** Create sub-mode via `?create=`; defaults to clips. */
+/** Create sub-mode via `?create=`; defaults to clips. Legacy `section=explainer` → long. */
 export function createModeFromSearch(search: string): CreateMode {
-  const value = new URLSearchParams(search).get("create");
+  const params = new URLSearchParams(search);
+  if (params.get("section") === "explainer") return "long";
+  const value = params.get("create");
   return isCreateMode(value) ? value : "clips";
 }
 
@@ -167,7 +177,7 @@ export function buildWorkflowSteps(input: FlowInput): WorkflowStep[] {
     },
     {
       id: "publish",
-      label: "Publish",
+      label: "Channels",
       status: targetCount && readyPlatforms >= targetCount ? "ready" : targetCount ? "active" : "idle",
       detail: targetCount ? `${readyPlatforms}/${targetCount} accounts connected` : "No accounts",
       section: "publish",
@@ -180,6 +190,5 @@ export function buildSetupDetails(hasTemplate: boolean): Partial<Record<Section,
   return {
     brand: hasTemplate ? "Style ready" : "Pick a preset",
     templates: hasTemplate ? "Available" : "Choose first",
-    explainer: "Topic to video",
   };
 }

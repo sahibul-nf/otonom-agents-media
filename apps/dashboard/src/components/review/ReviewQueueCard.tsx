@@ -9,6 +9,7 @@ import {ReviewDistributeDialog, type ReviewDistributeIntent} from "@/components/
 import {apiPath, canMakeShortsFromClip, canQuickApproveClip, clipAutonomyThreshold, clipHygieneFlags, clipHygieneGate, clipHygieneLabel, clipHygieneTone, clipMeetsAutonomyThreshold, clipOverallScore, type ClipCandidate, formatDuration, isClipRerendering, isExplainerClip} from "@/lib/media-api";
 import {claimReviewPreviewPlayback, releaseReviewPreviewPlayback} from "@/lib/review-preview-audio";
 import {formatReviewActivityAt} from "@/lib/review-groups";
+import {demoLock} from "@/lib/demo-mode";
 
 function readinessLabel(clip: ClipCandidate) {
   if (clip.status === "held") return "Captions unusable";
@@ -276,7 +277,7 @@ export function ReviewQueueCard({
                       setMenuOpen(false);
                       onMakeShorts(clip);
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-cyan transition hover:bg-cyan/[0.08] disabled:opacity-40"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-cyan transition hover:bg-cyan/[0.08] disabled:opacity-40" {...demoLock}
                   >
                     <Scissors className="h-3.5 w-3.5" />
                     Make shorts
@@ -288,7 +289,7 @@ export function ReviewQueueCard({
                     role="menuitem"
                     disabled={menuBusy}
                     onClick={() => openDistribute("reschedule")}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-zinc-200 transition hover:bg-white/[0.06] disabled:opacity-40"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-zinc-200 transition hover:bg-white/[0.06] disabled:opacity-40" {...demoLock}
                   >
                     <Calendar className="h-3.5 w-3.5 text-cyan" />
                     Reschedule
@@ -300,7 +301,7 @@ export function ReviewQueueCard({
                     role="menuitem"
                     disabled={menuBusy}
                     onClick={() => openDistribute("republish")}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-zinc-200 transition hover:bg-white/[0.06] disabled:opacity-40"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-zinc-200 transition hover:bg-white/[0.06] disabled:opacity-40" {...demoLock}
                   >
                     <RefreshCw className="h-3.5 w-3.5 text-cyan" />
                     Republish
@@ -315,7 +316,7 @@ export function ReviewQueueCard({
                       setMenuOpen(false);
                       onDelete(clip);
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-danger transition hover:bg-danger/[0.08] disabled:opacity-40"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-danger transition hover:bg-danger/[0.08] disabled:opacity-40" {...demoLock}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete clip
@@ -420,7 +421,7 @@ export function ReviewQueueCard({
                 type="button"
                 disabled={menuBusy || rerendering}
                 onClick={() => onApprove?.(clip)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-teal/40 bg-teal/15 px-3 text-xs font-semibold text-teal transition hover:bg-teal/25 disabled:opacity-40"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-teal/40 bg-teal/15 px-3 text-xs font-semibold text-teal transition hover:bg-teal/25 disabled:opacity-40" {...demoLock}
               >
                 {approving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                 Approve
@@ -431,7 +432,7 @@ export function ReviewQueueCard({
                 type="button"
                 disabled={menuBusy}
                 onClick={() => openDistribute("schedule")}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-cyan/35 bg-cyan/10 px-3 text-xs font-semibold text-cyan transition hover:bg-cyan/20 disabled:opacity-40"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-cyan/35 bg-cyan/10 px-3 text-xs font-semibold text-cyan transition hover:bg-cyan/20 disabled:opacity-40" {...demoLock}
               >
                 {scheduling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Calendar className="h-3.5 w-3.5" />}
                 Schedule
@@ -442,7 +443,7 @@ export function ReviewQueueCard({
                 type="button"
                 disabled={menuBusy}
                 onClick={() => openDistribute("publish")}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.05] px-3 text-xs font-semibold text-zinc-100 transition hover:border-cyan/30 hover:text-cyan disabled:opacity-40"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.05] px-3 text-xs font-semibold text-zinc-100 transition hover:border-cyan/30 hover:text-cyan disabled:opacity-40" {...demoLock}
               >
                 {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
                 Publish

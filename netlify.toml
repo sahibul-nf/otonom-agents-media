@@ -1,0 +1,10 @@
+# Netlify deploys only the dashboard, as a read-only Demo Mode preview.
+# The Python media engine is local-first and is not hosted here.
+[build]
+  base = "apps/dashboard"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NEXT_PUBLIC_DEMO_MODE = "1"
+  NODE_VERSION = "22"

@@ -5,6 +5,7 @@ import {SlideToConfirm} from "@/components/shared/SlideToConfirm";
 import {type MediaProfile, apiPost} from "@/lib/media-api";
 import {Loader2, Pencil, Plus, Trash2} from "lucide-react";
 import {useEffect, useMemo, useState} from "react";
+import {demoLock} from "@/lib/demo-mode";
 
 function slugify(value: string) {
   return value
@@ -187,7 +188,7 @@ export function WorkspaceManagerModal({
               <button
                 type="button"
                 onClick={startCreate}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-cyan px-4 text-sm font-semibold text-ink"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-cyan px-4 text-sm font-semibold text-ink" {...demoLock}
               >
                 <Plus className="h-4 w-4" /> New workspace
               </button>
@@ -219,7 +220,7 @@ export function WorkspaceManagerModal({
                     type="button"
                     aria-label={`Edit ${profile.name || profile.id}`}
                     onClick={() => startEdit(profile)}
-                    className="rounded-full border border-white/[0.10] p-2 text-zinc-300 hover:bg-white/[0.04]"
+                    className="rounded-full border border-white/[0.10] p-2 text-zinc-300 hover:bg-white/[0.04]" {...demoLock}
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -228,7 +229,7 @@ export function WorkspaceManagerModal({
                     aria-label={`Delete ${profile.name || profile.id}`}
                     disabled={Boolean(profile.protected)}
                     onClick={() => startDelete(profile)}
-                    className="rounded-full border border-white/[0.10] p-2 text-zinc-300 hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-30"
+                    className="rounded-full border border-white/[0.10] p-2 text-zinc-300 hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-30" {...demoLock}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -309,7 +310,7 @@ export function WorkspaceManagerModal({
                 type="button"
                 disabled={busy || !name.trim() || (mode === "create" && !id.trim())}
                 onClick={() => void (mode === "create" ? submitCreate() : submitUpdate())}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-cyan px-4 text-sm font-semibold text-ink disabled:opacity-40"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-cyan px-4 text-sm font-semibold text-ink disabled:opacity-40" {...demoLock}
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {mode === "create" ? "Create workspace" : "Save changes"}

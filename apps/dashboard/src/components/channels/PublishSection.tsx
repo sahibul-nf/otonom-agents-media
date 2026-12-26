@@ -2,11 +2,20 @@
 
 import {Facebook, HelpCircle, Instagram, Linkedin, Loader2, MoreHorizontal, Send, Wifi, Youtube} from "lucide-react";
 import {type FormEvent, type ReactNode, useState} from "react";
+import {AutonomyPanel} from "@/components/channels/AutonomyPanel";
 import {EmptyState, RecoveryAction} from "@/components/shared/StudioPrimitives";
 import {disabledPublishPlatformReason, isPublishPlatformDisabled} from "@/lib/publish-platforms";
 import {classifyPublishError} from "@/lib/publish-recovery";
 import {LlmKeysSection, type LlmStatusPayload} from "@/components/channels/LlmKeysSection";
-import {platformLabel, type CredentialStatus, type PostizIntegration, type PublishAttempt, type PublishTarget} from "@/lib/media-api";
+import {
+  platformLabel,
+  type AutonomySettings,
+  type CredentialStatus,
+  type PostizIntegration,
+  type PublishAttempt,
+  type PublishTarget,
+} from "@/lib/media-api";
+import {demoLock} from "@/lib/demo-mode";
 
 type ActionUiState = {status: "running" | "done" | "failed"; message: string};
 
@@ -22,7 +31,7 @@ function SwitchControl({checked, disabled, label, onChange}: {checked: boolean; 
         checked
           ? "border-cyan/[0.45] bg-cyan text-ink shadow-[0_4px_12px_rgba(102,232,249,0.15)]"
           : "border-white/[0.08] bg-black/24 text-zinc-400 hover:border-white/[0.14]"
-      }`}
+      }`} {...demoLock}
     >
       <span>{label}</span>
       <span className={`relative h-4 w-7 rounded-full transition-colors ${checked ? "bg-ink/20" : "bg-white/[0.10]"}`}>
@@ -42,7 +51,7 @@ function MenuAction({children, danger, onClick}: {children: ReactNode; danger?: 
       }}
       className={`flex h-10 w-full items-center rounded-xl px-3 text-left text-xs font-bold uppercase tracking-wider transition-colors duration-150 ${
         danger ? "text-danger hover:bg-danger/[0.10]" : "text-zinc-300 hover:bg-white/[0.05] hover:text-cyan"
-      }`}
+      }`} {...demoLock}
     >
       {children}
     </button>
@@ -252,7 +261,7 @@ function TelegramConnectDialog({
           <button
             type="submit"
             disabled={!canSubmit}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-cyan text-sm font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-cyan text-sm font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-40" {...demoLock}
           >
             {busy ? (
               <>
@@ -342,7 +351,7 @@ function PostizConnectDialog({
           <button
             type="submit"
             disabled={!canSubmit}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-cyan px-5 text-xs font-bold uppercase tracking-wider text-ink disabled:opacity-40"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-cyan px-5 text-xs font-bold uppercase tracking-wider text-ink disabled:opacity-40" {...demoLock}
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             Connect
@@ -418,7 +427,7 @@ function PostizMapDialog({
           <button
             type="submit"
             disabled={!selected || busy}
-            className="h-11 rounded-full bg-cyan px-5 text-xs font-bold uppercase tracking-wider text-ink disabled:opacity-40"
+            className="h-11 rounded-full bg-cyan px-5 text-xs font-bold uppercase tracking-wider text-ink disabled:opacity-40" {...demoLock}
           >
             Save map
           </button>
@@ -454,6 +463,9 @@ export function PublishSection({
   onTestLlmAgent,
   llmStatus,
   llmStatusLoading,
+  autonomy,
+  onAutonomyMode,
+  onAutonomySettingsChange,
   publicAccountLabel,
   publishActionHint,
   formatPlatformMode,
@@ -462,13 +474,16 @@ export function PublishSection({
 }: {
   targets: PublishTarget[];
   profileId: string;
-  onSaveLlm?: (values: Record<string, string>) => void | Promise<void>;
-  onConnectLlmConnector?: (connectorId: string, action?: "connect" | "activate" | "deactivate") => void | Promise<void>;
-  onSelectLlmModel?: (connectorId: string, modelId: string) => void | Promise<void>;
-  onSaveLlmRouting?: (primary: string, fallbacks: string[]) => void | Promise<void>;
-  onTestLlmAgent?: () => void | Promise<void>;
+  onSaveLlm?: (values: Record<string, string>) => Promise<void>;
+  onConnectLlmConnector?: (connectorId: string, action?: "connect" | "activate" | "deactivate") => Promise<void>;
+  onSelectLlmModel?: (connectorId: string, modelId: string) => Promise<void>;
+  onSaveLlmRouting?: (primary: string, fallbacks: string[]) => Promise<void>;
+  onTestLlmAgent?: () => Promise<void>;
   llmStatus?: LlmStatusPayload | null;
   llmStatusLoading?: boolean;
+  autonomy?: AutonomySettings | null;
+  onAutonomyMode?: (mode: string) => void;
+  onAutonomySettingsChange?: (patch: Partial<AutonomySettings>) => void;
   credentials: CredentialStatus | null;
   attempts: PublishAttempt[];
   selectedPlatforms: string[];
@@ -526,7 +541,7 @@ export function PublishSection({
 
   return (
     <section className="grid gap-6">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Publish setup">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Channels setup">
         <button
           type="button"
           role="tab"
@@ -535,7 +550,7 @@ export function PublishSection({
           className={`min-h-[44px] rounded-full border px-4 py-2 text-xs font-semibold transition ${
             publishPane === "accounts"
               ? "border-cyan/40 bg-cyan/10 text-cyan"
-              : "border-white/[0.08] bg-black/20 text-text-secondary hover:text-text-primary"
+              : "border-white/[0.08] text-text-secondary hover:text-text-primary"
           }`}
         >
           Accounts
@@ -549,10 +564,10 @@ export function PublishSection({
             className={`min-h-[44px] rounded-full border px-4 py-2 text-xs font-semibold transition ${
               publishPane === "models"
                 ? "border-cyan/40 bg-cyan/10 text-cyan"
-                : "border-white/[0.08] bg-black/20 text-text-secondary hover:text-text-primary"
+                : "border-white/[0.08] text-text-secondary hover:text-text-primary"
             }`}
           >
-            Models
+            Writing models
           </button>
         ) : null}
       </div>
@@ -574,7 +589,7 @@ export function PublishSection({
 
       {publishPane === "accounts" ? (
     <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-      <div className="rounded-[32px] border border-white/[0.08] bg-surface/30 p-6 backdrop-blur-md">
+      <div>
         <div className="flex items-center justify-between gap-3 pb-5 border-b border-white/[0.06]">
           <p className="text-sm text-text-secondary">
             {targets.length === 0
@@ -597,7 +612,7 @@ export function PublishSection({
               <button
                 type="button"
                 onClick={() => onDisconnectPostiz?.()}
-                className="rounded-full border border-white/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:text-danger"
+                className="rounded-full border border-white/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400 hover:text-danger" {...demoLock}
               >
                 Disconnect
               </button>
@@ -768,7 +783,7 @@ export function PublishSection({
                       type="button"
                       disabled={isBusy}
                       onClick={() => onDisconnect(target.platform)}
-                      className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-full border border-amber-500/30 bg-amber-500/10 px-4 text-xs font-bold uppercase tracking-wider text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+                      className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-full border border-amber-500/30 bg-amber-500/10 px-4 text-xs font-bold uppercase tracking-wider text-amber-200 hover:bg-amber-500/20 disabled:opacity-50" {...demoLock}
                     >
                       Clear stale credentials
                     </button>
@@ -781,7 +796,7 @@ export function PublishSection({
                       type="button"
                       disabled={isBusy}
                       onClick={() => void openMap(target.platform)}
-                      className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-cyan px-4 text-xs font-bold uppercase tracking-wider text-ink shadow-[0_8px_24px_rgba(102,232,249,0.18)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-cyan px-4 text-xs font-bold uppercase tracking-wider text-ink shadow-[0_8px_24px_rgba(102,232,249,0.18)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40" {...demoLock}
                     >
                       Map Postiz channel
                     </button>
@@ -815,7 +830,7 @@ export function PublishSection({
                       type="button"
                       disabled={isBusy}
                       onClick={() => onTestConnection(target.platform)}
-                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-white/[0.10] bg-black/20 text-xs font-bold uppercase tracking-wider text-zinc-200 transition-all hover:border-cyan/[0.30] hover:text-cyan disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-white/[0.10] bg-black/20 text-xs font-bold uppercase tracking-wider text-zinc-200 transition-all hover:border-cyan/[0.30] hover:text-cyan disabled:cursor-not-allowed disabled:opacity-40" {...demoLock}
                     >
                       {testRunning ? (
                         <>
@@ -848,11 +863,21 @@ export function PublishSection({
             );
           })}
         </div>
+        {autonomy !== undefined && onAutonomyMode && onAutonomySettingsChange ? (
+          <div className="mt-6">
+            <AutonomyPanel
+              autonomy={autonomy}
+              actionStates={actionStates}
+              onAutonomyMode={onAutonomyMode}
+              onAutonomySettingsChange={onAutonomySettingsChange}
+            />
+          </div>
+        ) : null}
       </div>
 
-      <div className="rounded-[32px] border border-white/[0.08] bg-surface/30 p-6 backdrop-blur-md xl:self-start">
+      <div className="border-t border-white/[0.06] pt-5 xl:self-start xl:border-t-0 xl:border-l xl:pl-6 xl:pt-0">
         <h3 className="text-lg font-semibold text-white tracking-[-0.02em]">
-          Publish <span className="font-editorial italic font-normal text-cyan">logs</span>
+          Channel <span className="font-editorial italic font-normal text-cyan">logs</span>
         </h3>
         <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">
           Recent connection tests and scheduled publishes for this workspace.

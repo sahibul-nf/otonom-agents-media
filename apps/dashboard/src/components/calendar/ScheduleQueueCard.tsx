@@ -14,6 +14,7 @@ import {
   type ScheduledPost,
 } from "@/lib/media-api";
 import {classifyPublishError} from "@/lib/publish-recovery";
+import {demoLock} from "@/lib/demo-mode";
 
 type ActionUiState = {status: "running" | "done" | "failed"; message: string};
 
@@ -149,7 +150,7 @@ export function ScheduleQueueCard({
                   type="button"
                   disabled={publishBusy}
                   onClick={() => setConfirmNow(true)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-cyan px-3 text-[10px] font-bold uppercase tracking-wider text-ink disabled:opacity-50"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-cyan px-3 text-[10px] font-bold uppercase tracking-wider text-ink disabled:opacity-50" {...demoLock}
                 >
                   {publishBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3" />}
                   {publishBusy ? "Sending" : "Now"}
@@ -158,7 +159,7 @@ export function ScheduleQueueCard({
                   type="button"
                   disabled={unscheduleBusy}
                   onClick={() => onUnschedule(item.candidate_id)}
-                  className="inline-flex h-8 items-center rounded-full border border-white/[0.10] px-3 text-[10px] font-bold uppercase tracking-wider text-zinc-400 transition hover:text-white disabled:opacity-50"
+                  className="inline-flex h-8 items-center rounded-full border border-white/[0.10] px-3 text-[10px] font-bold uppercase tracking-wider text-zinc-400 transition hover:text-white disabled:opacity-50" {...demoLock}
                 >
                   {unscheduleBusy ? "…" : "Remove"}
                 </button>
@@ -214,7 +215,7 @@ export function ScheduleQueueCard({
                 setConfirmNow(false);
                 onPublishNow(item.id);
               }}
-              className="inline-flex h-8 items-center rounded-full bg-cyan px-3 text-[10px] font-bold uppercase tracking-wider text-ink disabled:opacity-50"
+              className="inline-flex h-8 items-center rounded-full bg-cyan px-3 text-[10px] font-bold uppercase tracking-wider text-ink disabled:opacity-50" {...demoLock}
             >
               Send now
             </button>

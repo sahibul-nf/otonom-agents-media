@@ -7,6 +7,7 @@ Start at the [root README](../README.md), then pick a path below.
 | Doc | When |
 |-----|------|
 | [how-to-run.md](how-to-run.md) | Local dashboard + API URLs, tests, isolated ports |
+| [dashboard-surfaces.md](dashboard-surfaces.md) | Anti card-in-card surface rules for the studio UI |
 | [SECRETS.md](SECRETS.md) | What goes in `.env.local` vs workspace vault |
 | [SECURITY.md](../SECURITY.md) | What never to commit; how to report issues |
 | [BRAND.md](BRAND.md) · [FORMATS.md](FORMATS.md) | Product positioning and content package formats |

@@ -1,7 +1,10 @@
 "use client";
 
-import {ChevronDown, Loader2, Package, Sparkles} from "lucide-react";
+import {Package, Sparkles} from "lucide-react";
 import {useState} from "react";
+import {ChipToggle, FormSelect, PrimaryButton} from "@/components/shared/form";
+import {studioControl, studioLabel} from "@/components/shared/studioUi";
+import {humanizePackageStatus} from "@/lib/package-status";
 
 type ActionUiState = {status: "running" | "done" | "failed"; message: string};
 
@@ -55,38 +58,6 @@ export type ContentPackageCreateBatchResult = {
   packages: ContentPackageCreateResult[];
   errors?: {format: string; error: string}[];
 };
-
-function SelectField({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: readonly {value: string; label: string}[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="grid gap-1.5 rounded-[22px] border border-white/[0.08] bg-canvas-deep p-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-      {label}
-      <div className="relative flex items-center">
-        <select
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full cursor-pointer appearance-none bg-transparent pr-8 text-sm font-semibold normal-case tracking-normal text-white outline-none"
-        >
-          {options.map((opt) => (
-            <option key={opt.value} value={opt.value} className="bg-[#17171a] text-white">
-              {opt.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-1 h-4 w-4 text-zinc-500" aria-hidden />
-      </div>
-    </label>
-  );
-}
 
 export type ContentPackageCreatePayload = {
   profile_id: string;
@@ -179,52 +150,43 @@ export function ContentPackageCreateSection({
   }
 
   return (
-    <details className="rounded-[28px] border border-white/[0.08] bg-surface/30 p-5" open>
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-200 marker:hidden">
-        <Package className="h-4 w-4 text-violet-400" aria-hidden />
+    <div className="max-w-3xl">
+      <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+        <Package className="h-4 w-4 text-cyan" aria-hidden />
         Content package
-        <span className="text-xs font-medium text-zinc-600">text · still · carousel · video</span>
-      </summary>
+        <span className="text-xs font-medium text-text-tertiary">text · still · carousel · video</span>
+      </div>
 
-      <p className="mt-3 text-xs leading-relaxed text-zinc-500">
+      <p className="mt-3 text-xs leading-relaxed text-text-secondary">
         Pick the outcome (text, still, carousel, or video), drop a source, then approve in Review before anything publishes.
-        Multiple outputs share one batch. See <span className="text-zinc-400">docs/text-image-posts.md</span>.
+        Multiple outputs share one batch.
       </p>
 
-      <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Outputs</p>
+      <div className="mt-5">
+        <p className={studioLabel}>Outputs</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {FORMATS.map((opt) => {
             const active = selectedFormats.includes(opt.value);
             const clipLocked = opt.value === "clip" && !hasParent;
             return (
-              <button
+              <ChipToggle
                 key={opt.value}
-                type="button"
+                label={opt.label}
+                active={active}
                 disabled={clipLocked}
                 onClick={() => toggleFormat(opt.value)}
-                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                  active
-                    ? "border-violet-400/60 bg-violet-500/20 text-violet-100"
-                    : clipLocked
-                      ? "cursor-not-allowed border-white/[0.06] bg-zinc-900/40 text-zinc-600"
-                      : "border-white/[0.10] bg-black/20 text-zinc-400 hover:border-white/[0.18] hover:text-zinc-200"
-                }`}
-                aria-pressed={active}
-              >
-                {opt.label}
-              </button>
+              />
             );
           })}
         </div>
-        <p className="mt-1.5 text-[11px] text-zinc-600">Default: text only. Clip unlocks when parent package id is set.</p>
+        <p className="mt-1.5 text-[11px] text-text-tertiary">Default: text only. Clip unlocks when parent package id is set.</p>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <SelectField label="Source" value={sourceKind} options={SOURCE_KINDS} onChange={setSourceKind} />
-        <SelectField label="Brand preset" value={brandPreset} options={BRAND_PRESETS} onChange={setBrandPreset} />
-        <SelectField label="Job" value={job} options={JOBS} onChange={setJob} />
-        <SelectField
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <FormSelect label="Source" value={sourceKind} options={SOURCE_KINDS} onChange={setSourceKind} />
+        <FormSelect label="Brand preset" value={brandPreset} options={BRAND_PRESETS} onChange={setBrandPreset} />
+        <FormSelect label="Job" value={job} options={JOBS} onChange={setJob} />
+        <FormSelect
           label="Writing model"
           value={llmProvider}
           options={LLM_PROVIDERS.map((p) => ({value: p.value, label: p.label}))}
@@ -233,17 +195,17 @@ export function ContentPackageCreateSection({
       </div>
 
       {llmProvider === "auto" ? (
-        <p className="mt-3 rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-100">
-          Uses Publish → Models <strong className="font-semibold">routing policy</strong> (primary, then fallbacks).
+        <p className="mt-3 text-xs text-text-secondary">
+          Uses Channels → Writing models <strong className="font-semibold text-cyan">routing policy</strong> (primary, then fallbacks).
         </p>
       ) : null}
       {llmProvider === "agent" ? (
-        <p className="mt-3 rounded-xl border border-violet-500/25 bg-violet-500/10 px-3 py-2 text-xs text-violet-200">
-          Set <code className="text-violet-100">OTONOM_LLM_AGENT_COMMAND</code> in Publish → LLM keys (or vault). The command must read JSON from stdin and print JSON on stdout.
+        <p className="mt-3 text-xs text-text-secondary">
+          Configure the agent command under Channels → Writing models. The command must read JSON from stdin and print JSON on stdout.
         </p>
       ) : null}
 
-      <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-zinc-500">
+      <label className={`mt-4 block ${studioLabel}`}>
         {sourceLabel}
         <textarea
           value={sourceKind === "topic" ? topic : sourceRef}
@@ -256,47 +218,41 @@ export function ContentPackageCreateSection({
                 ? "Paste chat transcript…"
                 : "One-line topic or brief"
           }
-          className="mt-1.5 w-full rounded-2xl border border-white/[0.08] bg-black/30 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-cyan/40"
+          className={`mt-1.5 ${studioControl}`}
         />
       </label>
 
       {sourceKind !== "topic" && (
-        <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-zinc-500">
+        <label className={`mt-3 block ${studioLabel}`}>
           Topic (optional)
-          <input
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            className="mt-1.5 w-full rounded-2xl border border-white/[0.08] bg-black/30 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-cyan/40"
-          />
+          <input value={topic} onChange={(e) => setTopic(e.target.value)} className={`mt-1.5 ${studioControl}`} />
         </label>
       )}
 
-      <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-zinc-500">
+      <label className={`mt-3 block ${studioLabel}`}>
         Parent package id (for clip)
         <input
           value={parentPackageId}
           onChange={(e) => setParentPackageId(e.target.value)}
-          className="mt-1.5 w-full rounded-2xl border border-white/[0.08] bg-black/30 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-cyan/40"
+          className={`mt-1.5 font-mono ${studioControl}`}
         />
       </label>
 
       {error ? <p className="mt-3 text-xs text-danger">{error}</p> : null}
 
       {lastBatch?.packages?.length ? (
-        <div className="mt-3 rounded-2xl border border-success/25 bg-success/[0.06] p-3 text-xs text-zinc-300">
-          {lastBatch.batch_id ? (
-            <p className="font-mono text-zinc-500">Batch {lastBatch.batch_id}</p>
-          ) : null}
+        <div className="mt-4 border-t border-teal/25 pt-3 text-xs text-text-secondary">
+          {lastBatch.batch_id ? <p className="font-mono text-text-tertiary">Batch {lastBatch.batch_id}</p> : null}
           <ul className="mt-2 space-y-1">
             {lastBatch.packages.map((pkg) => (
               <li key={pkg.id}>
-                <span className="font-mono text-success">{pkg.id}</span> · {pkg.format} · {pkg.status}
+                <span className="font-mono text-teal">{pkg.id}</span> · {pkg.format} · {humanizePackageStatus(pkg.status)}
                 {pkg.qa?.passed ? " · QA passed" : ""}
               </li>
             ))}
           </ul>
           {lastBatch.errors?.length ? (
-            <p className="mt-2 text-amber-300/90">
+            <p className="mt-2 text-warning">
               Partial errors: {lastBatch.errors.map((e) => `${e.format}: ${e.error}`).join("; ")}
             </p>
           ) : null}
@@ -307,23 +263,18 @@ export function ContentPackageCreateSection({
               </button>
             ) : null}
             {onOpenPublish && llmProvider === "agent" ? (
-              <button type="button" onClick={onOpenPublish} className="text-zinc-400 hover:underline">
-                LLM keys (Publish)
+              <button type="button" onClick={onOpenPublish} className="text-text-tertiary hover:underline">
+                Writing models (Channels)
               </button>
             ) : null}
           </div>
         </div>
       ) : null}
 
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void handleSubmit()}
-        className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-violet-600 text-xs font-bold uppercase tracking-wider text-white hover:bg-violet-500 disabled:opacity-50 sm:w-auto sm:px-8"
-      >
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
+      <PrimaryButton className="mt-5 w-full sm:w-auto" busy={busy} onClick={() => void handleSubmit()}>
+        <Sparkles className="h-4 w-4" aria-hidden />
         Create {selectedFormats.length > 1 ? `${selectedFormats.length} packages` : "package"}
-      </button>
-    </details>
+      </PrimaryButton>
+    </div>
   );
 }

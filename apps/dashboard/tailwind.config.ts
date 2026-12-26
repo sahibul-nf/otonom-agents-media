@@ -32,6 +32,11 @@ const config: Config = {
       boxShadow: {
         glow: "0 0 0 1px rgba(98,238,248,.16), 0 22px 70px rgba(0,194,183,.08)",
       },
+      borderRadius: {
+        control: "var(--radius-control)",
+        card: "var(--radius-card)",
+        section: "var(--radius-section)",
+      },
     },
   },
   plugins: [],

@@ -13,6 +13,7 @@ import {
   type PublishTarget,
   type ScheduledPost,
 } from "@/lib/media-api";
+import {demoLock} from "@/lib/demo-mode";
 
 function calendarHealth(credentials: CredentialStatus | null): string {
   const postiz = credentials?.postiz;
@@ -85,24 +86,24 @@ export function CalendarSection({
   return (
     <section className="grid gap-6 xl:grid-cols-[1fr_420px]">
       {/* Approved Waiting Pool */}
-      <div className="order-1 rounded-[32px] border border-white/[0.08] bg-surface/30 p-6 backdrop-blur-md xl:order-2 xl:self-start">
-        <div className="border-b border-white/[0.06] pb-5">
-          <h3 className="text-xl font-semibold tracking-[-0.02em] text-white">
+      <div className="order-1 xl:order-2 xl:self-start">
+        <div className="border-b border-border pb-5">
+          <h3 className="text-xl font-semibold tracking-[-0.02em] text-text-primary">
             Approved <span className="font-editorial italic font-normal text-cyan">waiting pool</span>
           </h3>
-          <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+          <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
             Production-ready clips waiting for their next release slot.
           </p>
         </div>
 
-        <div className="mt-5 rounded-[20px] border border-white/[0.06] bg-black/20 p-4">
+        <div className="mt-5 border-b border-border pb-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-1.5">
                 <Settings2 className="h-4 w-4 text-cyan" />
-                <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Publishing destinations</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">Publishing destinations</p>
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500">
+              <p className="mt-1.5 text-[11px] leading-relaxed text-text-tertiary">
                 Read-only here. Channel settings control where newly scheduled clips publish.
               </p>
             </div>
@@ -178,7 +179,7 @@ export function CalendarSection({
               type="button"
               disabled={dueBusy}
               onClick={onDryRunDue}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/[0.10] bg-black/24 px-4 text-xs font-semibold text-zinc-400 transition-all hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/[0.10] bg-black/24 px-4 text-xs font-semibold text-zinc-400 transition-all hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-50" {...demoLock}
             >
               {dryRunState?.status === "running" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               <span>Preview due posts</span>
@@ -187,7 +188,7 @@ export function CalendarSection({
               type="button"
               disabled={dueBusy}
               onClick={onPublishDue}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/[0.10] bg-black/24 px-4 text-xs font-semibold text-zinc-300 transition-all hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/[0.10] bg-black/24 px-4 text-xs font-semibold text-zinc-300 transition-all hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-50" {...demoLock}
             >
               {publishDueState?.status === "running" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
               <span>{publishDueState?.status === "running" ? "Publishing..." : "Publish due now"}</span>
@@ -263,7 +264,7 @@ function WaitingPoolCard({
         type="button"
         disabled={busy || !canSchedule || !when}
         onClick={() => onSchedule(clip.id, fromJakartaDatetimeLocal(when))}
-        className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-cyan px-4 text-xs font-bold uppercase tracking-wider text-ink transition-all hover:scale-[1.01] hover:shadow-[0_4px_12px_rgba(102,232,249,0.15)] disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-cyan px-4 text-xs font-bold uppercase tracking-wider text-ink transition-all hover:scale-[1.01] hover:shadow-[0_4px_12px_rgba(102,232,249,0.15)] disabled:cursor-not-allowed disabled:opacity-40" {...demoLock}
       >
         {busy ? (
           <>

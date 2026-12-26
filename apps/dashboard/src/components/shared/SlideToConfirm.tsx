@@ -2,6 +2,7 @@
 
 import {ChevronRight, Loader2} from "lucide-react";
 import {useEffect, useRef, useState} from "react";
+import {DEMO_MODE} from "@/lib/demo-mode";
 
 interface SlideToConfirmProps {
   label: string;
@@ -16,10 +17,11 @@ export function SlideToConfirm({
   label,
   activeLabel = "Release to confirm...",
   onConfirm,
-  disabled = false,
+  disabled: disabledProp = false,
   isLoading = false,
   className = "",
 }: SlideToConfirmProps) {
+  const disabled = disabledProp || DEMO_MODE;
   const containerRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
   const confirmedRef = useRef(false);
@@ -128,6 +130,7 @@ export function SlideToConfirm({
       window.removeEventListener("touchmove", handleTouchMove);
       window.removeEventListener("touchend", handleMouseUp);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- completeSlide reads the listed values
   }, [isDragging, dragX, disabled, isLoading]);
 
   const handleStart = () => {

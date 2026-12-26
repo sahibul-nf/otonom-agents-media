@@ -19,6 +19,7 @@ import type {BrandTemplate} from "@/lib/media-api";
 import {CAPTION_PAUSE_GAP_MS, captionWordPauseMarks, editorLookFromContext, pendingLookDirty, pendingLookFromTemplate, type ActionState, type EditorActionStates, type InspectorTab, type PendingEditorLook} from "@/components/review/editor/types";
 import {HyperframesTemplatePickerModal} from "@/components/templates/HyperframesTemplatePickerModal";
 import {TemplatePreview} from "@/components/templates/TemplatePreview";
+import {demoLock} from "@/lib/demo-mode";
 
 type Props = {
   clip: ClipCandidate;
@@ -206,7 +207,7 @@ function TrimFields({clip, state, onSave}: {clip: ClipCandidate; state?: ActionS
       <Field label="Start (seconds)"><input type="number" min={0} step={0.5} value={start / 1000} onChange={(event) => setStart(Math.round(Number(event.target.value) * 1000))} className={inputClass} /></Field>
       <Field label="End (seconds)"><input type="number" min={0} step={0.5} value={end / 1000} onChange={(event) => setEnd(Math.round(Number(event.target.value) * 1000))} className={inputClass} /></Field>
       {!valid ? <p className="text-xs text-danger">End must be after start.</p> : null}
-      <button type="button" disabled={!valid || state?.status === "running"} onClick={() => onSave(start, end, true)} className={primaryButton}>
+      <button type="button" disabled={!valid || state?.status === "running"} onClick={() => onSave(start, end, true)} className={primaryButton} {...demoLock}>
         {state?.status === "running" ? "Applying…" : "Apply trim"}
       </button>
     </div>
@@ -267,7 +268,7 @@ function SilenceFields({
         type="button"
         disabled={!valid || busy || marks.length === 0}
         onClick={() => onApply(minGapMs)}
-        className={primaryButton}
+        className={primaryButton} {...demoLock}
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Timer className="h-4 w-4" />}
         {busy ? "Removing…" : marks.length ? `Remove ${marks.length} pause${marks.length === 1 ? "" : "s"}` : "No matches"}
@@ -398,7 +399,7 @@ function LookFields({
       {rerenderState?.message && rerenderState.status !== "running" ? (
         <p className={`text-xs ${rerenderState.status === "failed" ? "text-danger" : "text-cyan"}`}>{rerenderState.message}</p>
       ) : null}
-      <button type="button" onClick={onRerenderShort} disabled={locked || !lookDirty} className={secondaryButton}>
+      <button type="button" onClick={onRerenderShort} disabled={locked || !lookDirty} className={secondaryButton} {...demoLock}>
         {rerendering ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCcw className="h-4 w-4" />}
         {rerendering ? "Rendering…" : "Re-render with this look"}
       </button>
@@ -477,7 +478,7 @@ function MetadataFields(props: Props) {
       {!canRerender && !heuristicHook ? (
         <p className="text-sm leading-6 text-zinc-500">Regenerate hook title and description from the transcript with AI.</p>
       ) : null}
-      <button type="button" onClick={() => props.onRefreshMetadata(false)} disabled={busy} className={primaryButton}>
+      <button type="button" onClick={() => props.onRefreshMetadata(false)} disabled={busy} className={primaryButton} {...demoLock}>
         {metadataState?.status === "running" ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCcw className="h-4 w-4" />}
         {metadataState?.status === "running" ? "Refreshing…" : "Refresh metadata"}
       </button>
@@ -495,7 +496,7 @@ function PostFields(props: Props) {
       <textarea value={props.postCopyDraft} maxLength={400} onChange={(event) => props.onPostCopyChange(event.target.value)} className={`${inputClass} min-h-48 py-3`} placeholder="Cross-platform post copy" />
       <p className="text-right text-[10px] tabular-nums text-zinc-600">{props.postCopyDraft.length}/400</p>
       <p className="text-xs leading-5 text-zinc-500">Use Save changes in the header to keep post copy with the rest of your edits.</p>
-      <button type="button" onClick={props.onGeneratePostCopy} disabled={generateState?.status === "running"} className={secondaryButton}>
+      <button type="button" onClick={props.onGeneratePostCopy} disabled={generateState?.status === "running"} className={secondaryButton} {...demoLock}>
         <Sparkles className="h-4 w-4" /> {generateState?.status === "running" ? "Generating…" : "Generate with AI"}
       </button>
     </div>

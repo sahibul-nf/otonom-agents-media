@@ -5,6 +5,7 @@ import {useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject
 import {MediaPreviewFrame} from "@/components/shared/MediaPreviewFrame";
 import {hyperframesTemplateStockUrl, type HyperframesTemplate} from "@/lib/media-api";
 import type {RecipePreviewFormat} from "@/components/brand/useRecipePreviewVideo";
+import {demoLock} from "@/lib/demo-mode";
 
 export type CaptionPosition = "bottom" | "center" | "top";
 export type PreviewAspectRatio = "9:16" | "16:9";
@@ -250,7 +251,7 @@ export function BrandStudioPreview({
                 disabled={bakeBusy}
                 onClick={() => onRenderFiveSecondLook(previewFormat)}
                 title="Renders a short preview with this look. Takes a few seconds; run again after you change colors or captions."
-                className="inline-flex h-8 items-center rounded-full border border-cyan/30 bg-cyan/[0.12] px-3 text-xs font-semibold text-cyan transition hover:bg-cyan/[0.2] disabled:opacity-50"
+                className="inline-flex h-8 items-center rounded-full border border-cyan/30 bg-cyan/[0.12] px-3 text-xs font-semibold text-cyan transition hover:bg-cyan/[0.2] disabled:opacity-50" {...demoLock}
               >
                 {bakeBusy ? "Rendering…" : "Render preview"}
               </button>

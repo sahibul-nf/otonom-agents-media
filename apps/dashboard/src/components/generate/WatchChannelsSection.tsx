@@ -3,6 +3,7 @@
 import {Loader2, Pause, Play, Plus, Radio, RefreshCcw, Trash2} from "lucide-react";
 import {useState, type ReactNode} from "react";
 import type {WatchChannel} from "@/lib/media-api";
+import {demoLock} from "@/lib/demo-mode";
 
 type ActionUiState = {status: "running" | "done" | "failed"; message: string};
 
@@ -41,16 +42,16 @@ export function WatchChannelsSection({
   const name = (workspaceName || "").trim() || "This workspace";
 
   return (
-    <section className="rounded-[28px] border border-white/[0.08] bg-surface/40 p-4 sm:rounded-[32px] sm:p-6">
+    <section className="max-w-3xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Optional · Watch sources</p>
-          <h3 className="mt-1 text-base font-semibold text-white">Auto-clip new uploads</h3>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-text-tertiary">Optional · Watch sources</p>
+          <h3 className="mt-1 text-base font-semibold text-text-primary">Auto-clip new uploads</h3>
+          <p className="mt-1 text-sm text-text-secondary">
             {name} can watch a YouTube channel and queue clips automatically.
           </p>
-          <p className="mt-1 text-xs text-zinc-600">
-            Publish accounts (Facebook / TikTok / …) are managed under Publish — not here.
+          <p className="mt-1 text-xs text-text-tertiary">
+            Publish accounts (Facebook / TikTok / …) are managed under Channels — not here.
           </p>
         </div>
       </div>
@@ -82,7 +83,7 @@ export function WatchChannelsSection({
         <button
           type="submit"
           disabled={Boolean(actionStates["watch:add"]?.status === "running")}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/[0.10] bg-white/[0.04] px-5 text-sm font-semibold text-zinc-200 hover:border-cyan/30 hover:text-cyan disabled:opacity-60"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/[0.10] bg-white/[0.04] px-5 text-sm font-semibold text-zinc-200 hover:border-cyan/30 hover:text-cyan disabled:opacity-60" {...demoLock}
         >
           {actionStates["watch:add"]?.status === "running" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Add source
@@ -138,7 +139,7 @@ export function WatchChannelsSection({
                       type="button"
                       disabled={busy}
                       onClick={() => void onPoll(channel)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.08] px-3 text-xs font-semibold text-zinc-300 hover:border-cyan/30 hover:text-cyan disabled:opacity-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/[0.08] px-3 text-xs font-semibold text-zinc-300 hover:border-cyan/30 hover:text-cyan disabled:opacity-50" {...demoLock}
                     >
                       <RefreshCcw className="h-3.5 w-3.5" /> Poll now
                     </button>
@@ -146,7 +147,7 @@ export function WatchChannelsSection({
                       type="button"
                       disabled={busy}
                       onClick={() => void onDelete(channel)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-danger/20 px-3 text-xs font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-danger/20 px-3 text-xs font-semibold text-danger hover:bg-danger/10 disabled:opacity-50" {...demoLock}
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Remove
                     </button>

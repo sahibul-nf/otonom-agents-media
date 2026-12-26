@@ -1,5 +1,6 @@
 import type {Metadata} from "next";
 import {COLOR_THEME_BOOTSTRAP_SCRIPT} from "@/lib/color-theme";
+import {DemoBanner} from "@/components/shared/DemoBanner";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function RootLayout({children}: Readonly<{children: React.ReactNo
             __html: COLOR_THEME_BOOTSTRAP_SCRIPT,
           }}
         />
+        <DemoBanner />
         {children}
       </body>
     </html>

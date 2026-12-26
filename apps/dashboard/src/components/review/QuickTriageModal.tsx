@@ -26,6 +26,7 @@ import {
   type ClipCandidate,
   formatDuration,
 } from "@/lib/media-api";
+import {demoLock} from "@/lib/demo-mode";
 
 export type QuickTriageModalProps = {
   isOpen: boolean;
@@ -350,7 +351,7 @@ export function QuickTriageModal({
                 type="button"
                 onClick={handleApprove}
                 disabled={!canApprove}
-                className="group relative flex h-11 items-center justify-center gap-2 rounded-2xl border border-teal/40 bg-teal/15 px-4 font-semibold text-teal transition hover:bg-teal/25 hover:border-teal/60 disabled:opacity-40"
+                className="group relative flex h-11 items-center justify-center gap-2 rounded-2xl border border-teal/40 bg-teal/15 px-4 font-semibold text-teal transition hover:bg-teal/25 hover:border-teal/60 disabled:opacity-40" {...demoLock}
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Approve</span>
@@ -362,7 +363,7 @@ export function QuickTriageModal({
               <button
                 type="button"
                 onClick={handleDelete}
-                className="group flex h-11 items-center justify-center gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-4 font-semibold text-danger transition hover:bg-danger/20 hover:border-danger/50"
+                className="group flex h-11 items-center justify-center gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-4 font-semibold text-danger transition hover:bg-danger/20 hover:border-danger/50" {...demoLock}
               >
                 <Trash2 className="h-4 w-4" />
                 <span>Reject</span>

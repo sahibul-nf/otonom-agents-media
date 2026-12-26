@@ -114,7 +114,7 @@ describe("buildWorkflowSteps", () => {
   it("contains only the main loop in order", () => {
     assert.deepEqual(
       buildWorkflowSteps(base).map((step) => step.label),
-      ["Create", "Review", "Schedule", "Publish"],
+      ["Create", "Review", "Schedule", "Channels"],
     );
   });
 
@@ -159,7 +159,15 @@ describe("section URL helpers", () => {
   it("reads and writes Create mode", () => {
     assert.equal(createModeFromSearch(""), "clips");
     assert.equal(createModeFromSearch("?create=packages"), "packages");
+    assert.equal(createModeFromSearch("?create=long"), "long");
+    assert.equal(createModeFromSearch("?section=explainer"), "long");
     assert.equal(searchForCreateMode("", "packages"), "?section=generate&create=packages");
+    assert.equal(searchForCreateMode("", "long"), "?section=generate&create=long");
     assert.equal(searchForCreateMode("?section=generate&create=watch", "clips"), "?section=generate");
+  });
+
+  it("maps legacy explainer section to Create Long", () => {
+    assert.equal(sectionFromSearch("?section=explainer"), "generate");
+    assert.equal(searchForSection("", "explainer"), "?section=generate&create=long");
   });
 });

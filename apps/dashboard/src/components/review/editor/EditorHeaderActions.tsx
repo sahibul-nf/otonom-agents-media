@@ -3,6 +3,7 @@
 import {Check, Loader2, Play, RefreshCcw, Save, Sparkles} from "lucide-react";
 import type {ClipCandidate, EditorContext} from "@/lib/media-api";
 import type {EditorActionStates} from "@/components/review/editor/types";
+import {demoLock} from "@/lib/demo-mode";
 
 export function EditorHeaderActions({
   clip,
@@ -50,18 +51,18 @@ export function EditorHeaderActions({
       <span className={`hidden px-2 text-[11px] font-medium sm:inline ${renderError ? "text-danger" : dirty || lookChanged ? "text-warning" : "text-zinc-500"}`}>
         {statusLabel}
       </span>
-      <button type="button" onClick={onSave} disabled={!dirty || saving || rendering} className={ghostChip}>
+      <button type="button" onClick={onSave} disabled={!dirty || saving || rendering} className={ghostChip} {...demoLock}>
         {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
         <span className="hidden sm:inline">{saving ? "Saving…" : "Save"}</span>
       </button>
       {showRender ? (
-        <button type="button" onClick={onRender} disabled={rendering || saving} className={ghostChip}>
+        <button type="button" onClick={onRender} disabled={rendering || saving} className={ghostChip} {...demoLock}>
           {rendering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
           <span className="hidden md:inline">Render</span>
         </button>
       ) : null}
       {showShortRerender ? (
-        <button type="button" onClick={onRerender} disabled={rendering || rerendering || saving} className={ghostChip} title="Re-render video with current hook title and captions">
+        <button type="button" onClick={onRerender} disabled={rendering || rerendering || saving} className={ghostChip} title="Re-render video with current hook title and captions" {...demoLock}>
           {rendering || rerendering ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCcw className="h-3.5 w-3.5" />}
           <span className="hidden md:inline">{rendering || rerendering ? "Rendering…" : "Re-render"}</span>
         </button>
@@ -72,13 +73,13 @@ export function EditorHeaderActions({
           onClick={onPolishCaptions}
           disabled={dirty || rendering || saving || polishing}
           className={ghostChip}
-          title="Fix spelling, remove stutters, and add punctuation with AI"
+          title="Fix spelling, remove stutters, and add punctuation with AI" {...demoLock}
         >
           {polishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
           <span className="hidden md:inline">{polishing ? "Polishing…" : "AI Polish"}</span>
         </button>
       ) : null}
-      <button type="button" onClick={scheduleMode ? onSchedule : onApprove} disabled={decideDisabled} className={primaryChip}>
+      <button type="button" onClick={scheduleMode ? onSchedule : onApprove} disabled={decideDisabled} className={primaryChip} {...demoLock}>
         {approving || scheduling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
         {scheduleMode ? "Schedule" : "Approve"}
       </button>

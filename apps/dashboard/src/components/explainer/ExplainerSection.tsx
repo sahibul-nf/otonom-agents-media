@@ -4,6 +4,7 @@ import {ChevronDown, Clapperboard, Film, Loader2, Sparkles, Wand2} from "lucide-
 import {useEffect, useMemo, useState, type ReactNode} from "react";
 import {type ActionUiState, type HyperframesTemplate} from "@/components/generate/types";
 import {type ExplainerJob, type PathAJob, type TopicProposal} from "@/lib/media-api";
+import {demoLock} from "@/lib/demo-mode";
 
 function friendlyStatus(status: string): string {
   const map: Record<string, string> = {
@@ -41,7 +42,7 @@ function ActivityCard({
   secondary?: ReactNode;
 }) {
   return (
-    <article className="rounded-3xl border border-white/[0.08] bg-black/25 p-4">
+    <article className="border-b border-white/[0.06] py-3 last:border-b-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-medium text-white">{title}</p>
@@ -210,9 +211,9 @@ export function ExplainerSection({
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-4xl gap-5">
-      <section className="rounded-[32px] border border-white/[0.08] bg-surface/40 p-6 backdrop-blur-md">
-        <div className="mb-6 flex items-start justify-between gap-4">
+    <div className="mx-auto grid w-full max-w-4xl gap-8">
+      <section>
+        <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan">New long video</p>
             <p className="mt-2 text-sm leading-6 text-zinc-500">
@@ -254,7 +255,7 @@ export function ExplainerSection({
             type="button"
             disabled={!brief.trim() || busy}
             onClick={handleGenerate}
-            className="inline-flex items-center gap-2 rounded-full bg-cyan px-5 py-2.5 text-sm font-semibold text-black disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-full bg-cyan px-5 py-2.5 text-sm font-semibold text-black disabled:opacity-40" {...demoLock}
           >
             {pathAGenerating || pathAActive ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
             Generate video
@@ -264,7 +265,7 @@ export function ExplainerSection({
             disabled={busy}
             onClick={() => void onGenerateNext(selectedProposalId || undefined)}
             className="inline-flex items-center gap-2 rounded-full border border-cyan/40 bg-cyan/10 px-5 py-2.5 text-sm font-semibold text-cyan disabled:opacity-40"
-            title="Rank niche signals and start Path A with the top (or selected) proposal"
+            title="Rank niche signals and start Path A with the top (or selected) proposal" {...demoLock}
           >
             {pathAGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             Generate next
@@ -273,7 +274,7 @@ export function ExplainerSection({
             type="button"
             disabled={busy || proposingTopics}
             onClick={() => void handlePropose()}
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-200 disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-200 disabled:opacity-40" {...demoLock}
           >
             {proposingTopics ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             Propose topics
@@ -290,8 +291,8 @@ export function ExplainerSection({
                   <button
                     type="button"
                     onClick={() => applyProposal(item)}
-                    className={`w-full rounded-2xl border px-4 py-3 text-left transition ${
-                      active ? "border-cyan/50 bg-cyan/10" : "border-white/[0.08] bg-black/20 hover:border-white/20"
+                    className={`w-full border-l-2 px-3 py-2.5 text-left transition ${
+                      active ? "border-cyan bg-cyan/5" : "border-transparent hover:border-white/20 hover:bg-white/[0.02]"
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -314,7 +315,7 @@ export function ExplainerSection({
         ) : null}
         <div className="mt-3">{renderActionStatus(actionState)}</div>
         {currentActivity ? (
-          <div className="mt-5 rounded-[24px] border border-white/[0.08] bg-canvas-deep p-4" aria-live="polite">
+          <div className="mt-5 border-t border-white/[0.06] pt-4" aria-live="polite">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Current video</p>
@@ -344,7 +345,7 @@ export function ExplainerSection({
         ) : null}
 
         <details
-          className="mt-8 rounded-2xl border border-white/[0.08] bg-black/20 p-4"
+          className="mt-8 border-t border-white/[0.06] pt-4"
           open={advancedOpen}
           onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
         >
@@ -353,7 +354,7 @@ export function ExplainerSection({
             <span className="ml-2 text-xs font-medium text-zinc-500">import existing video</span>
           </summary>
 
-          <div className="mt-5 space-y-6 border-t border-white/[0.06] pt-5">
+          <div className="mt-5 space-y-6">
             <div>
               <p className="text-sm font-medium text-zinc-200">Import an existing video</p>
               <p className="mt-1 text-xs text-zinc-500">Paste a finished MP4 URL to send it straight to Review.</p>
@@ -381,19 +382,19 @@ export function ExplainerSection({
                 type="button"
                 disabled={!ingestSource.trim() || ingesting}
                 onClick={() => void onIngest({source: ingestSource.trim(), title: ingestTitle.trim(), mode: ingestMode})}
-                className="mt-3 inline-flex items-center gap-2 rounded-full border border-cyan/30 bg-cyan/10 px-4 py-2 text-sm font-semibold text-cyan disabled:opacity-40"
+                className="mt-3 inline-flex items-center gap-2 rounded-full border border-cyan/30 bg-cyan/10 px-4 py-2 text-sm font-semibold text-cyan disabled:opacity-40" {...demoLock}
               >
                 {ingesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Clapperboard className="h-4 w-4" />}
                 Send to Review
               </button>
             </div>
 
-            <details className="rounded-2xl border border-white/[0.06] bg-black/25 p-4">
+            <details className="border-t border-white/[0.06] pt-4">
               <summary className="cursor-pointer list-none text-sm font-semibold text-zinc-400">
                 Labs
                 <span className="ml-2 text-xs font-medium text-zinc-600">local scene plan</span>
               </summary>
-              <div className="mt-4 space-y-3 border-t border-white/[0.06] pt-4">
+              <div className="mt-4 space-y-3">
                 <p className="text-xs text-zinc-500">Optional local plan for operators who assemble scenes offline. Most people can ignore this.</p>
                 <input
                   value={topic}
@@ -432,7 +433,7 @@ export function ExplainerSection({
                   type="button"
                   disabled={!topic.trim() || actionState?.status === "running"}
                   onClick={() => void onCreate({topic: topic.trim(), sources, hyperframes_template: activeTemplateId})}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-zinc-200 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-zinc-200 disabled:opacity-50" {...demoLock}
                 >
                   {actionState?.status === "running" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                   Create plan
@@ -444,11 +445,11 @@ export function ExplainerSection({
       </section>
 
       {historyActivity.length ? (
-        <details className="rounded-[28px] border border-white/[0.08] bg-surface/50 p-5">
+        <details className="border-t border-white/[0.06] pt-4">
           <summary className="cursor-pointer list-none text-sm font-semibold text-zinc-300">
             Previous videos <span className="ml-2 text-xs font-medium text-zinc-600">{historyActivity.length}</span>
           </summary>
-          <div className="mt-4 space-y-3 border-t border-white/[0.06] pt-4">
+          <div className="mt-3">
               {historyActivity.map((item) => (
                 <ActivityCard
                   key={item.key}
@@ -466,7 +467,7 @@ export function ExplainerSection({
                           type="button"
                           disabled={item.status === "rendering"}
                           onClick={() => void onRun(item.jobId!, ffmpegOnly)}
-                          className="inline-flex items-center gap-2 rounded-full border border-cyan/30 bg-cyan/10 px-3 py-1.5 text-xs font-semibold text-cyan disabled:opacity-50"
+                          className="inline-flex items-center gap-2 rounded-full border border-cyan/30 bg-cyan/10 px-3 py-1.5 text-xs font-semibold text-cyan disabled:opacity-50" {...demoLock}
                         >
                           Finish plan
                         </button>

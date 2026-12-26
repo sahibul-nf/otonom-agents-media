@@ -24,6 +24,7 @@ import {
   type SaveScenePlanResponse,
 } from "@/lib/media-api";
 import {reviewBatchHref, reviewEditorHref} from "@/lib/review-groups";
+import {demoLock} from "@/lib/demo-mode";
 
 type ScenePlanResult = Partial<SaveScenePlanResponse> & {plan: ExplainerScenePlan};
 type RerenderJob = {id: string; status: string; error?: string; message?: string; progress?: number};
@@ -506,13 +507,13 @@ export function ReviewEditorPage({
                     type="button"
                     disabled={actionStates[`clip:${clip.id}:shorts`]?.status === "running"}
                     onClick={() => { setMenuOpen(false); void makeShortsFromLongform(); }}
-                    className="w-full rounded-xl px-3 py-2 text-left text-sm text-cyan hover:bg-cyan/[0.08] disabled:opacity-40"
+                    className="w-full rounded-xl px-3 py-2 text-left text-sm text-cyan hover:bg-cyan/[0.08] disabled:opacity-40" {...demoLock}
                   >
                     {actionStates[`clip:${clip.id}:shorts`]?.status === "running" ? "Queuing shorts…" : "Make shorts"}
                   </button>
                 ) : null}
-                <button type="button" onClick={() => { setMenuOpen(false); void runAction(`clip:${clip.id}:hold`, "Holding…", () => apiPost("hold", {candidate_id: clip.id}), "Held"); }} className="w-full rounded-xl px-3 py-2 text-left text-sm text-warning hover:bg-warning/[0.08]">Hold for later</button>
-                <button type="button" onClick={() => { setMenuOpen(false); if (window.confirm("Delete this item and rendered files?")) void runAction(`clip:${clip.id}:delete`, "Deleting…", async () => { await apiPost("delete-candidate", {candidate_id: clip.id, delete_artifacts: true}); router.push(backHref); }, "Deleted", false); }} className="w-full rounded-xl px-3 py-2 text-left text-sm text-danger hover:bg-danger/[0.08]">Delete item</button>
+                <button type="button" onClick={() => { setMenuOpen(false); void runAction(`clip:${clip.id}:hold`, "Holding…", () => apiPost("hold", {candidate_id: clip.id}), "Held"); }} className="w-full rounded-xl px-3 py-2 text-left text-sm text-warning hover:bg-warning/[0.08]" {...demoLock}>Hold for later</button>
+                <button type="button" onClick={() => { setMenuOpen(false); if (window.confirm("Delete this item and rendered files?")) void runAction(`clip:${clip.id}:delete`, "Deleting…", async () => { await apiPost("delete-candidate", {candidate_id: clip.id, delete_artifacts: true}); router.push(backHref); }, "Deleted", false); }} className="w-full rounded-xl px-3 py-2 text-left text-sm text-danger hover:bg-danger/[0.08]" {...demoLock}>Delete item</button>
               </div> : null}
             </div>
           </div>

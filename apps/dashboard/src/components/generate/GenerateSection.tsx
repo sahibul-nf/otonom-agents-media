@@ -1,9 +1,11 @@
 "use client";
 
-import {ArrowRight, BadgeCheck, ChevronDown, Copy, Loader2, Sparkles, Youtube} from "lucide-react";
+import {ArrowRight, BadgeCheck, Copy, Loader2, Sparkles, Youtube} from "lucide-react";
 import {useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction} from "react";
 import {HyperframesTemplatePickerModal} from "@/components/templates/HyperframesTemplatePickerModal";
+import {FormSelect} from "@/components/shared/form";
 import {SlideToConfirm} from "@/components/shared/SlideToConfirm";
+import {studioChipActive, studioChipIdle, studioHairline} from "@/components/shared/studioUi";
 import {apiGet, apiPost, templateSupportsFormat, type ShellComponents, DEFAULT_SHELL_COMPONENTS, isTemplateOnlyBrand, TEMPLATE_ONLY_BRAND, type SourceResolveResult} from "@/lib/media-api";
 import {
   type ActionUiState,
@@ -17,6 +19,7 @@ import {
   type HyperframesCatalog,
   type HyperframesTemplate,
 } from "./types";
+import {demoLock} from "@/lib/demo-mode";
 
 const GENRE_AUTO = "auto";
 
@@ -68,15 +71,13 @@ function ShellComponentToggle({
       type="button"
       onClick={() => onChange(!enabled)}
       className={`flex flex-col rounded-2xl border p-3 text-left transition ${
-        enabled
-          ? "border-cyan/[0.50] bg-cyan/[0.05] text-white"
-          : "border-white/[0.08] bg-black/24 text-zinc-400 hover:border-white/[0.16] hover:text-white"
+        enabled ? studioChipActive.replace("rounded-full", "rounded-2xl") : `${studioChipIdle.replace("rounded-full", "rounded-2xl")} bg-canvas-deep`
       }`}
       aria-pressed={enabled}
     >
       <span className="text-xs font-semibold">{label}</span>
-      <span className="mt-1 text-[11px] leading-4 text-zinc-500">{detail}</span>
-      <span className={`mt-2 w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${enabled ? "bg-cyan text-ink" : "bg-white/[0.08] text-zinc-500"}`}>
+      <span className="mt-1 text-[11px] leading-4 text-text-tertiary">{detail}</span>
+      <span className={`mt-2 w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${enabled ? "bg-cyan text-ink" : "bg-surface-panel text-text-tertiary"}`}>
         {enabled ? "On" : "Off"}
       </span>
     </button>
@@ -84,8 +85,6 @@ function ShellComponentToggle({
 }
 
 type ReadinessLineComponent = (props: {ready: boolean; label: string; detail: string}) => ReactNode;
-
-type SelectTileOption = string | {value: string; label: string; disabled?: boolean};
 
 function transcriptStatusLabel(status?: string) {
   switch (status) {
@@ -243,6 +242,7 @@ export function GenerateSection<T extends GenerateConfigLike>({
   const resolveRequestId = useRef(0);
   const floor = config.minEditorialScore ?? 80;
   const shortlist = latest?.status === "shortlist" ? latest.result?.candidates || [] : [];
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- update is a thin setConfig wrapper
   const update = (patch: Partial<GenerateConfigLike>) => setConfig((current) => ({...current, ...patch}));
 
   useEffect(() => {
@@ -286,7 +286,7 @@ export function GenerateSection<T extends GenerateConfigLike>({
       })();
     }, 550);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-resolve when the pasted URL changes
+    // Only re-resolve when the pasted URL changes.
   }, [config.sourceUrl]);
 
   useEffect(() => {
@@ -329,6 +329,7 @@ export function GenerateSection<T extends GenerateConfigLike>({
     if (latest?.status !== "shortlist") return;
     const clips = latest.result?.candidates || [];
     setSelectedClipIds(clips.filter((clip) => (clip.editorial_score ?? 0) >= floor).map((clip) => clip.id));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reselect only when the job or floor changes
   }, [latest?.id, latest?.status, floor]);
 
   const canGenerate = Boolean(config.sourceUrl.trim()) && resolveState === "ready" && Boolean(resolvedSource?.ok)
@@ -396,17 +397,17 @@ export function GenerateSection<T extends GenerateConfigLike>({
     <section className="grid w-full min-w-0 gap-6">
       <div className="grid w-full min-w-0 gap-6 xl:grid-cols-[896px_minmax(0,1fr)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start">
         {/* Left Column: Configuration & Controls */}
-        <div className="min-w-0 rounded-[28px] border border-white/[0.08] bg-surface p-5 sm:p-6 shadow-[0_0_0_1px_rgba(102,232,249,0.04)] space-y-6 divide-y divide-white/[0.06]">
+        <div className="min-w-0 space-y-6 divide-y divide-border">
           {/* Header */}
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan">New clip batch</p>
-              <p className="mt-1 text-xs text-zinc-400">Set source, angles, and template.</p>
+              <p className="mt-1 text-xs text-text-secondary">Set source, angles, and template.</p>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-canvas-deep px-2.5 py-1 text-xs">
-              <span className="font-semibold text-white">{clipCountLabel(config.count)}</span>
-              <span className="text-zinc-600">·</span>
-              <span className="text-zinc-400">{config.clipMinSeconds}–{config.clipMaxSeconds}s</span>
+            <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-canvas-deep px-2.5 py-1 text-xs">
+              <span className="font-semibold text-text-primary">{clipCountLabel(config.count)}</span>
+              <span className="text-text-tertiary">·</span>
+              <span className="text-text-secondary">{config.clipMinSeconds}–{config.clipMaxSeconds}s</span>
             </div>
           </div>
 
@@ -595,7 +596,7 @@ export function GenerateSection<T extends GenerateConfigLike>({
               </button>
             </div>
             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_130px]">
-              <SelectTile
+              <FormSelect
                 label="Template"
                 value={config.hyperframesTemplate}
                 options={hyperframesTemplateOptions}
@@ -616,7 +617,7 @@ export function GenerateSection<T extends GenerateConfigLike>({
                   });
                 }}
               />
-              <SelectTile
+              <FormSelect
                 label="Format"
                 value={config.hyperframesFormat}
                 options={[
@@ -871,7 +872,7 @@ export function GenerateSection<T extends GenerateConfigLike>({
                       })}
                     </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <SelectTile
+                      <FormSelect
                         label="Captions"
                         value={config.captionSource}
                         options={[
@@ -881,10 +882,10 @@ export function GenerateSection<T extends GenerateConfigLike>({
                         ]}
                         onChange={(value) => update({captionSource: value})}
                       />
-                      <SelectTile label="Speech language" value={config.speechLanguage} options={["auto", "id", "ar", "en", "ms"]} onChange={(value) => update({speechLanguage: value})} />
-                      <SelectTile label="Transcripts" value={config.transcriptLanguages} options={["auto", "id,en", "id", "en,id", "ar,id", "ms,id"]} onChange={(value) => update({transcriptLanguages: value})} />
-                      <SelectTile label="Writing model" value={config.llmProvider} options={["deepseek", "openai", "groq", "agent", "none"]} onChange={(value) => update({llmProvider: value})} />
-                      <SelectTile label="Quality" value={config.quality} options={["production", "draft"]} onChange={(value) => update({quality: value})} />
+                      <FormSelect label="Speech language" value={config.speechLanguage} options={["auto", "id", "ar", "en", "ms"]} onChange={(value) => update({speechLanguage: value})} />
+                      <FormSelect label="Transcripts" value={config.transcriptLanguages} options={["auto", "id,en", "id", "en,id", "ar,id", "ms,id"]} onChange={(value) => update({transcriptLanguages: value})} />
+                      <FormSelect label="Writing model" value={config.llmProvider} options={["deepseek", "openai", "groq", "agent", "none"]} onChange={(value) => update({llmProvider: value})} />
+                      <FormSelect label="Quality" value={config.quality} options={["production", "draft"]} onChange={(value) => update({quality: value})} />
                     </div>
                     {showCliCommand ? (
                       <div className="rounded-xl border border-white/[0.06] bg-canvas-deep/60 p-2.5">
@@ -908,11 +909,11 @@ export function GenerateSection<T extends GenerateConfigLike>({
         <div className="min-w-0 space-y-6">
           {/* Active Job Progress */}
           {latest ? (
-            <div className="rounded-[28px] border border-white/[0.08] bg-surface p-5 sm:p-6 shadow-[0_0_0_1px_rgba(102,232,249,0.04)] space-y-4" aria-live="polite">
+            <div className={`space-y-4 ${studioHairline} pt-4`} aria-live="polite">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">Current run</p>
-                  <p className="mt-1 text-sm font-semibold text-white">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-text-tertiary">Current run</p>
+                  <p className="mt-1 text-sm font-semibold text-text-primary">
                     {latest.status === "completed"
                       ? producedClipCount(latest) < latest.count
                         ? `${clipCountLabel(producedClipCount(latest))} of ${latest.count} requested`
@@ -956,14 +957,14 @@ export function GenerateSection<T extends GenerateConfigLike>({
 
           {/* Curated Clip Shortlist */}
           {shortlist.length ? (
-            <div className="rounded-[28px] border border-cyan/[0.22] bg-surface p-5 sm:p-6 shadow-[0_0_0_1px_rgba(102,232,249,0.06)] space-y-4">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-white/[0.06] pb-4">
+            <div className={`space-y-4 ${studioHairline} pt-4`}>
+              <div className="flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="flex h-2 w-2 rounded-full bg-cyan shadow-[0_0_8px_rgba(98,238,248,0.8)]" />
-                    <h4 className="text-sm font-bold uppercase tracking-wider text-white">Curated Clip Shortlist</h4>
+                    <span className="flex h-2 w-2 rounded-full bg-cyan" />
+                    <h4 className="text-sm font-bold uppercase tracking-wider text-text-primary">Curated Clip Shortlist</h4>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-400">
+                  <p className="mt-1 text-xs text-text-secondary">
                     <span className="font-semibold text-cyan">{latest?.result?.passed ?? shortlist.length}</span> of {latest?.result?.considered ?? shortlist.length} candidates cleared the floor ({latest?.result?.floor ?? floor}+).
                   </p>
                 </div>
@@ -1062,7 +1063,7 @@ export function GenerateSection<T extends GenerateConfigLike>({
                   type="button"
                   disabled={!selectedClipIds.length || isStarting || !onRenderSelected}
                   onClick={() => onRenderSelected?.(resolvedSource, selectedClipIds)}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-cyan px-5 text-xs font-bold uppercase tracking-wider text-ink shadow-[0_4px_16px_rgba(102,232,249,0.20)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-cyan px-5 text-xs font-bold uppercase tracking-wider text-ink shadow-[0_4px_16px_rgba(102,232,249,0.20)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40" {...demoLock}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   Render selected ({selectedClipIds.length})
@@ -1073,12 +1074,12 @@ export function GenerateSection<T extends GenerateConfigLike>({
 
           {/* Empty / Idle State Placeholder in Right Column when no job / shortlist yet */}
           {!latest && !shortlist.length ? (
-            <div className="rounded-[28px] border border-white/[0.08] bg-surface/40 p-8 sm:p-12 text-center">
-              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-white/[0.08] bg-canvas-deep text-zinc-500 mb-4">
+            <div className="border border-dashed border-border px-6 py-10 text-center sm:px-10">
+              <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl border border-border bg-canvas-deep text-text-tertiary">
                 <Youtube className="h-6 w-6 text-cyan/70" />
               </div>
-              <h4 className="text-base font-semibold text-white">Ready for your source video</h4>
-              <p className="mt-1.5 max-w-sm mx-auto text-xs text-zinc-400 leading-relaxed">
+              <h4 className="text-base font-semibold text-text-primary">Ready for your source video</h4>
+              <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-text-secondary">
                 Paste a YouTube URL on the left. The studio will check subtitles, suggest angles, and discover clip candidates for you to curate before rendering.
               </p>
             </div>
@@ -1111,32 +1112,5 @@ export function GenerateSection<T extends GenerateConfigLike>({
         }}
       />
     </section>
-  );
-}
-
-function SelectTile({label, value, options, onChange}: {label: string; value: string; options: SelectTileOption[]; onChange: (value: string) => void}) {
-  return (
-    <label className="relative grid gap-1.5 rounded-[22px] border border-white/[0.08] bg-canvas-deep p-3 text-xs font-semibold uppercase tracking-wide text-zinc-500 transition-all focus-within:border-cyan/[0.30] hover:border-white/[0.14]">
-      {label}
-      <div className="relative flex items-center">
-        <select
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className="w-full appearance-none cursor-pointer bg-transparent text-sm font-semibold normal-case tracking-normal text-white outline-none pr-8"
-        >
-          {options.map((option) => {
-            const item = typeof option === "string" ? {value: option, label: option, disabled: false} : option;
-            return (
-              <option key={item.value} value={item.value} disabled={item.disabled} className="bg-[#17171a] text-white">
-                {item.label}
-              </option>
-            );
-          })}
-        </select>
-        <span className="absolute right-1 pointer-events-none text-zinc-500">
-          <ChevronDown className="h-4 w-4" />
-        </span>
-      </div>
-    </label>
   );
 }

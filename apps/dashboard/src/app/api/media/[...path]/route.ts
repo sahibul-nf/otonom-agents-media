@@ -1,4 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
+import {demoResponse} from "@/lib/demo/fixtures";
+import {DEMO_HINT, DEMO_MODE} from "@/lib/demo-mode";
 
 const API_BASE = process.env.MEDIA_ENGINE_API_BASE || "http://127.0.0.1:8765";
 
@@ -18,6 +20,13 @@ function offlineMessage(cause: unknown): string {
 async function forward(request: NextRequest, {params}: Params) {
   const {path} = await params;
   const url = new URL(request.url);
+  // Demo Mode never contacts the engine: sample data for reads, refusal for writes.
+  if (DEMO_MODE) {
+    if (request.method !== "GET") return NextResponse.json({error: DEMO_HINT}, {status: 403});
+    const sample = demoResponse(path.join("/"), url.searchParams);
+    if (sample === undefined) return NextResponse.json({error: "Not available in Demo Mode."}, {status: 404});
+    return NextResponse.json(sample);
+  }
   const upstream = new URL(`/api/${path.join("/")}${url.search}`, API_BASE);
   const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
   const requestHeaders = new Headers();

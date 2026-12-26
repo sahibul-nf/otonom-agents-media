@@ -1,6 +1,8 @@
 "use client";
 
 import {Check, Package, Send} from "lucide-react";
+import {humanizePackageStatus} from "@/lib/package-status";
+import {demoLock} from "@/lib/demo-mode";
 
 export type ContentPackageRow = {
   id: string;
@@ -32,6 +34,8 @@ export type ContentPackagesSectionProps = {
   onApprove: (packageId: string) => void;
   onPublish?: (packageId: string) => void;
   onOpenExplainer?: (jobId: string) => void;
+  /** When true, show batch/engine ops metadata */
+  showOpsMeta?: boolean;
 };
 
 function explainerStatusLabel(status: string | undefined): string | null {
@@ -49,17 +53,19 @@ export function ContentPackagesSection({
   onApprove,
   onPublish,
   onOpenExplainer,
+  showOpsMeta = false,
 }: ContentPackagesSectionProps) {
   if (!packages.length) {
-    return null;
+    return (
+      <div className="py-8 text-center text-sm text-zinc-500">
+        No content packages yet. Create posts under Create → Posts.
+      </div>
+    );
   }
 
   return (
-    <section className="mb-6 rounded-2xl border border-white/10 bg-surface/40 p-5" aria-labelledby="review-packages-lane">
+    <section aria-labelledby="review-packages-lane">
       <div className="mb-1 flex flex-wrap items-center gap-2">
-        <span className="rounded-full border border-cyan/30 bg-cyan/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan">
-          Packages
-        </span>
         <div id="review-packages-lane" className="flex items-center gap-2 text-sm font-medium text-zinc-200">
           <Package className="h-4 w-4 text-cyan-400" aria-hidden />
           Content packages
@@ -67,9 +73,9 @@ export function ContentPackagesSection({
         </div>
       </div>
       <p className="mb-4 text-xs text-zinc-500">
-        Stills, carousels, and text posts — separate lane from video clip candidates below.
+        Shipping happens here — Channels for account setup.
       </p>
-      <ul className="space-y-3">
+      <ul className="divide-y divide-white/[0.06] border-t border-white/[0.06]">
         {packages.map((pkg) => {
           const approveKey = `package:approve:${pkg.id}`;
           const publishKey = `package:publish:${pkg.id}`;
@@ -98,32 +104,29 @@ export function ContentPackagesSection({
                 : "Publish video (Telegram)";
           const explainerLabel = explainerStatusLabel(pkg.meta?.explainer_status);
           return (
-            <li
-              key={pkg.id}
-              className="rounded-xl border border-white/5 bg-zinc-950/50 p-4"
-            >
+            <li key={pkg.id} className="py-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-                    <span className="rounded bg-cyan-500/15 px-2 py-0.5 font-mono text-cyan-300">{pkg.format}</span>
+                    <span className="font-mono text-cyan-300">{pkg.format}</span>
                     <span>{pkg.job}</span>
                     <span className="text-zinc-600">·</span>
-                    <span>{pkg.status}</span>
-                    {pkg.video_engine ? <span className="text-zinc-500">engine {pkg.video_engine}</span> : null}
-                    {pkg.brand_preset ? <span className="text-zinc-500">preset {pkg.brand_preset}</span> : null}
-                    {pkg.meta?.batch_id ? (
-                      <span className="rounded bg-violet-500/15 px-2 py-0.5 font-mono text-violet-200">
-                        batch {pkg.meta.batch_id}
-                      </span>
+                    <span className="text-zinc-200">{humanizePackageStatus(pkg.status)}</span>
+                    {showOpsMeta && pkg.video_engine ? <span className="text-zinc-500">engine {pkg.video_engine}</span> : null}
+                    {pkg.brand_preset && pkg.brand_preset !== "blank" ? (
+                      <span className="text-zinc-500">preset {pkg.brand_preset}</span>
+                    ) : null}
+                    {showOpsMeta && pkg.meta?.batch_id ? (
+                      <span className="font-mono text-text-tertiary">batch {pkg.meta.batch_id}</span>
                     ) : null}
                     {explainerLabel ? (
                       <span
                         className={
                           pkg.meta?.explainer_status === "failed"
-                            ? "rounded bg-red-500/15 px-2 py-0.5 text-red-300"
+                            ? "text-red-300"
                             : pkg.meta?.explainer_status === "rendered"
-                              ? "rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300"
-                              : "rounded bg-amber-500/15 px-2 py-0.5 text-amber-200"
+                              ? "text-emerald-300"
+                              : "text-amber-200"
                         }
                       >
                         {explainerLabel}
@@ -139,7 +142,7 @@ export function ContentPackagesSection({
                           className="ml-2 text-cyan-400 hover:text-cyan-300"
                           onClick={() => onOpenExplainer(pkg.meta!.explainer_job_id!)}
                         >
-                          Open in Explainer
+                          Open Long create
                         </button>
                       ) : null}
                     </p>
@@ -159,7 +162,7 @@ export function ContentPackagesSection({
                       type="button"
                       disabled={busy}
                       onClick={() => onApprove(pkg.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-cyan-500 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-cyan px-3 py-1.5 text-xs font-medium text-ink hover:opacity-95 disabled:opacity-50" {...demoLock}
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden />
                       Approve
@@ -170,7 +173,7 @@ export function ContentPackagesSection({
                       type="button"
                       disabled={publishBusy}
                       onClick={() => onPublish(pkg.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/10 px-3 py-1.5 text-xs font-medium text-violet-200 hover:bg-violet-500/20 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-text-primary hover:border-cyan/40 hover:text-cyan disabled:opacity-50" {...demoLock}
                     >
                       <Send className="h-3.5 w-3.5" aria-hidden />
                       {publishLabel}
