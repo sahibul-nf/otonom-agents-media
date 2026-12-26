@@ -2,7 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+- **README:** rewritten with background, screenshots, autonomy and publishing behaviour, Demo Mode, verified setup steps and limits.
+- **Studio UX:** single Next Action bar (sidebar + Loop sections); Create hub modes Shorts / Posts / Long / Watch; Publish nav → **Channels**; Review **Clips | Posts** lanes; autonomy under Channels; flatten card-in-card surfaces (see `docs/dashboard-surfaces.md`); `StudioDataProvider` + shared form atoms.
+- **Design tokens:** shared `studioUi` class kit; form atoms / Next Action / Generate / Watch / Calendar / Autonomy use `text-text-*`, `border-border`, `bg-canvas-deep` / `bg-surface*` and cyan CTAs (no violet product accent); radius CSS vars `--radius-control|card|section`.
+
 ### Added
+- **Dashboard Demo Mode:** `NEXT_PUBLIC_DEMO_MODE=1` serves fictional read-only sample data, shows a banner and disables engine actions, so `apps/dashboard` can be previewed on Netlify (`netlify.toml`) without the local media engine.
 - **Autonomous topic engine (#23):** niche-ranked proposals from Hacker News (+ optional GitHub), `POST /api/propose-topic` + `POST /api/generate-next` (and Path A `generate_next`), Explainer **Generate next** / **Propose topics**, MCP `propose_topic` / `generate_next`, audit `topic_proposal` on Path A jobs; docs in `docs/topic-engine.md`. No auto-publish.
 - **HyperFrames overlay lifecycle (#100):** staggered enter + ambient + timed exit for `.template-layer`, CTA/caption dedupe (no dual `brand-social-pill` + shell `.cta`), catalog lifecycle metadata from vendored OSS; skills refresh docs; unit tests for timing/dedupe/catalog.
 - **HyperFrames OSS wire-up (#101):** Brand Builder presets use only wired intro layouts (`none` / `template-hook` / `lower-third-hook`); dead transition-family preset fields removed; Brand Studio fixture asserts `hyperframes lint` with 0 errors when OSS CTA/caption/texture are selected.
